@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.log
+*.sqlite
+*.db
+node_modules/
+build/
+dist/
+release/
+local_session.json
+.DS_Store

@@ -1,0 +1,9 @@
+{
+  "name": "stzb-local-brain",
+  "private": true,
+  "version": "1.0.0",
+  "description": "把 PC 端服务端整套打成一个 JS bundle，跑在 WebView 里（无 Node、无端口、无 HTTP）",
+  "scripts": {
+    "build": "node build.js"
+  }
+}

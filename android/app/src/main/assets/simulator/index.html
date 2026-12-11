@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>战斗模拟器</title>
+<meta name="description" content="战斗推演：选将、配法、携宝，多回合自动战斗，附完整战报、数据统计与全量图鉴。">
+<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/battle-replay.css?v=38">
+<script>
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.documentElement.classList.add('is-embed');
+  }
+</script>
+<style>
+  /* 内嵌到联合指挥平台：隐藏重复品牌区，仅保留模拟器内部页签 */
+  html.is-embed .topbar { height: 58px; padding: 0 20px; gap: 0; }
+  html.is-embed .brand,
+  html.is-embed .topbar-note { display: none; }
+  html.is-embed .main-nav { margin-left: 0; }
+  html.is-embed .app-main { padding-top: 22px; }
+  @media (max-width: 860px) {
+    html.is-embed .topbar { height: auto; min-height: 54px; padding: 6px 14px; }
+    html.is-embed .main-nav { width: 100%; justify-content: flex-start; }
+    html.is-embed .nav-btn { flex: 0 1 auto; padding: 8px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <span class="scene-orb orb-a"></span>
+  <span class="scene-orb orb-b"></span>
+  <span class="scene-orb orb-c"></span>
+  <span class="scene-grid"></span>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-seal">率</div>
+      <div class="brand-text">
+        <h1>战斗模拟器</h1>
+        <p>兵法推演　数据全录</p>
+      </div>
+    </div>
+    <nav class="main-nav" id="mainNav" aria-label="主导航">
+      <button class="nav-btn active" data-page="setup">战斗模拟</button>
+      <button class="nav-btn" data-page="report">战报</button>
+      <button class="nav-btn" data-page="history">历史</button>
+      <button class="nav-btn" data-page="codex">图鉴</button>
+      <button class="nav-btn" data-page="custom">自定义</button>
+      <button class="nav-btn" data-page="rules">机制</button>
+    </nav>
+    <div class="topbar-note">本地推演 · 无需联网</div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== 布阵 ==================== -->
+    <section class="page active" id="page-setup">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">战斗<em>模拟</em></h2>
+          <p class="page-sub">选将、配法、携宝，推演回合战局。每方配置大营即可开战，前锋与中军可留空。</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn ghost" id="btnArchives">队伍存档</button>
+          <button class="btn primary" id="btnImport">截图导入</button>
+          <button class="btn ghost" id="btnSample">载入示例</button>
+          <button class="btn ghost" id="btnRandom">随机双方</button>
+          <button class="btn ghost" id="btnClear">清空阵容</button>
+        </div>
+      </div>
+
+      <div class="duel-grid">
+        <div class="team-column" id="teamA"></div>
+        <div class="duel-mark" aria-hidden="true">
+          <span class="duel-line"></span>
+          <span class="duel-seal">战</span>
+          <span class="duel-caption">回合定胜负</span>
+          <span class="duel-line"></span>
+        </div>
+        <div class="team-column" id="teamB"></div>
+      </div>
+
+      <div class="start-dock" id="startDock">
+        <div class="dock-info">
+          <div class="dock-label">推演校验</div>
+          <div class="dock-validate" id="validateMsg">正在载入阵容…</div>
+        </div>
+        <div class="dock-settings">
+          <label class="dock-field">模拟次数
+            <input type="number" id="optRuns" min="1" max="100000" step="1" value="1" title="1–100000 局；大于 1 时进入批量模拟，每局派生不同种子">
+          </label>
+          <label class="dock-field">随机种子
+            <input type="number" id="optSeed" min="0" max="4294967295" step="1" value="12345" title="单局使用该种子；批量模拟以该种子为基准，每局派生不同随机种子">
+          </label>
+          <label class="dock-field">回合上限
+            <select id="optRounds">
+              <option value="8" selected>8 回合</option>
+              <option value="6">6 回合</option>
+              <option value="4">4 回合</option>
+              <option value="2">2 回合</option>
+            </select>
+          </label>
+          <label class="dock-field">战场
+            <select id="optTerrain">
+              <option value="field" selected>野外</option>
+              <option value="city">城池 / 要塞</option>
+            </select>
+          </label>
+        </div>
+        <button class="start-btn" id="btnStart">开始推演</button>
+      </div>
+    </section>
+
+    <!-- ==================== 战报 ==================== -->
+    <section class="page" id="page-report">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">战<em>报</em></h2>
+          <p class="page-sub">逐条复盘，查看每一次发动、增减伤与兵力损益。</p>
+        </div>
+        <div class="page-actions" id="reportActions" hidden>
+          <button class="btn ghost" id="btnReplay">战斗动画</button>
+          <button class="btn ghost" id="btnBackSetup">返回战斗模拟</button>
+          <button class="btn ghost" id="btnRematch">再战一局</button>
+          <button class="btn ghost" id="btnCopyReport">复制战报</button>
+          <button class="btn ghost" id="btnDownloadReport">下载战报</button>
+          <button class="btn ghost" id="btnDownloadBrief">下载简报</button>
+        </div>
+      </div>
+
+      <div class="empty-state" id="reportEmpty">
+        <div class="empty-seal">報</div>
+        <h3>尚无战报</h3>
+        <p>前往「战斗模拟」排兵布阵，点击「开始推演」后将在此生成完整战报。</p>
+        <button class="btn primary" data-goto="setup">前往战斗模拟</button>
+      </div>
+
+      <div id="reportContent" hidden>
+        <div class="result-banner" id="resultBanner"></div>
+        <div class="conflict-card" id="conflictCard" hidden></div>
+        <div class="summary-grid" id="summaryGrid"></div>
+
+        <div class="report-tabs-row">
+          <div class="seg-tabs" id="reportTabs">
+            <button class="seg-btn active" data-rtab="log">战报全文</button>
+            <button class="seg-btn" data-rtab="tactics">战法统计</button>
+            <button class="seg-btn" data-rtab="stats">数据统计</button>
+            <button class="seg-btn" data-rtab="lineup">出战阵容</button>
+          </div>
+          <div class="report-hint">提示：点击战报区块标题可折叠；开启「计算明细」显示伤害公式，点击「增减伤详情」展开每项来源与合计。</div>
+        </div>
+
+        <div class="report-view" id="reportLogView">
+          <div class="log-toolbar">
+            <label class="mini-field">回合
+              <select id="logRound"><option value="all">全部</option></select>
+            </label>
+            <label class="mini-field">类别
+              <select id="logType">
+                <option value="all">全部</option>
+                <option value="damage">伤害</option>
+                <option value="heal">恢复</option>
+                <option value="buff">增益 / 结算</option>
+                <option value="control">控制 / 规避 / 阵亡</option>
+                <option value="action">行动 / 战法</option>
+                <option value="system">准备 / 系统</option>
+              </select>
+            </label>
+            <label class="mini-field">阵营
+              <select id="logSide">
+                <option value="all">全部</option>
+                <option value="A">攻方</option>
+                <option value="B">守方</option>
+                <option value="none">中立</option>
+              </select>
+            </label>
+            <label class="mini-field search-field">检索
+              <input id="logSearch" type="search" placeholder="武将 / 战法 / 关键字">
+            </label>
+            <label class="check-field"><input type="checkbox" id="logCalc" checked> 计算明细</label>
+            <label class="check-field"><input type="checkbox" id="logCollapse"> 折叠准备回合</label>
+            <button class="btn tiny ghost" id="btnExpandAll">全部展开</button>
+          </div>
+          <div class="log-container" id="logContainer"></div>
+          <div class="log-empty" id="logEmpty" hidden>没有符合筛选条件的战报条目。</div>
+        </div>
+
+        <div class="report-view" id="reportTacticView" hidden></div>
+        <div class="report-view" id="reportStatsView" hidden></div>
+        <div class="report-view" id="reportLineupView" hidden></div>
+      </div>
+    </section>
+
+    <!-- ==================== 历史 ==================== -->
+    <section class="page" id="page-history">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">历史<em>战报</em></h2>
+          <p class="page-sub">每次推演自动归档到当前数据库，可搜索、筛选、回看与再战。</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn ghost" id="btnHistoryExport">导出数据库</button>
+          <button class="btn ghost" id="btnHistoryImport">导入数据库</button>
+          <input type="file" id="historyImportInput" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="db-bar" id="dbBar"></div>
+      <div class="history-toolbar">
+        <label class="mini-field grow"><input id="historySearch" type="search" placeholder="搜索队伍、武将、种子"></label>
+        <label class="mini-field">结果
+          <select id="historyWinner">
+            <option value="all">全部</option>
+            <option value="A">攻方胜</option>
+            <option value="B">守方胜</option>
+            <option value="draw">平局</option>
+          </select>
+        </label>
+        <label class="mini-field">开始日期<input id="historyFrom" type="date"></label>
+        <label class="mini-field">结束日期<input id="historyTo" type="date"></label>
+        <button class="btn tiny ghost" id="btnHistoryReset">重置</button>
+        <span class="history-count" id="historyCount"></span>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- ==================== 自定义 ==================== -->
+    <section class="page" id="page-custom">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">自<em>定义</em></h2>
+          <p class="page-sub">自定义武将仅新增、不修改现有数据；自定义战法可自由编排效果顺序与作用目标。</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn tiny ghost" id="btnCustomExport">导出自定义数据</button>
+          <button class="btn tiny ghost" id="btnCustomImport">导入</button>
+          <input type="file" id="customImportInput" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="custom-tabs">
+        <button class="seg-btn active" data-custom-tab="heroes">自定义武将</button>
+        <button class="seg-btn" data-custom-tab="tactics">自定义战法</button>
+      </div>
+      <div id="customBody"></div>
+    </section>
+
+    <!-- ==================== 图鉴 ==================== -->
+    <section class="page" id="page-codex">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">图<em>鉴</em></h2>
+          <p class="page-sub">武将、战法、宝物、兵种、特性与词条全量收录，可检索查阅并直接编入阵容。</p>
+        </div>
+        <div class="page-actions">
+          <div class="codex-total" id="codexTotal"></div>
+        </div>
+      </div>
+
+      <div class="codex-tabs" id="codexTabs">
+        <button class="codex-tab active" data-ctab="heroes">武将</button>
+        <button class="codex-tab" data-ctab="tactics">战法</button>
+        <button class="codex-tab" data-ctab="treasures">宝物</button>
+        <button class="codex-tab" data-ctab="troops">兵种</button>
+        <button class="codex-tab" data-ctab="traits">特性</button>
+        <button class="codex-tab" data-ctab="entries">词条</button>
+      </div>
+
+      <div class="codex-toolbar" id="codexToolbar"></div>
+      <div class="codex-meta" id="codexMeta"></div>
+      <div id="codexContent"></div>
+    </section>
+
+    <!-- ==================== 机制 ==================== -->
+    <section class="page" id="page-rules">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">兵法<em>机制</em></h2>
+          <p class="page-sub">本模拟器采用的战斗流程、数值公式、冲突判定与结算规则。</p>
+        </div>
+        <div class="page-actions">
+          <div class="codex-total">数值口径：底层机制文档 + 本地数据表</div>
+        </div>
+      </div>
+
+      <div class="rules-layout">
+        <nav class="rules-nav" id="rulesNav">
+          <a href="#rule-flow">一、战斗流程</a>
+          <a href="#rule-damage">二、伤害公式</a>
+          <a href="#rule-troops">三、兵力与伤兵</a>
+          <a href="#rule-tactics">四、战法释放</a>
+          <a href="#rule-conflict">五、冲突判定</a>
+          <a href="#rule-control">六、控制与状态</a>
+          <a href="#rule-restraint">七、兵种克制</a>
+          <a href="#rule-bonus">八、加成体系</a>
+          <a href="#rule-report">九、战报与结算</a>
+          <a href="#rule-data">十、数据说明</a>
+        </nav>
+
+        <div class="rules-content">
+          <section class="rule-panel" id="rule-flow">
+            <h3><span>壹</span>战斗流程</h3>
+            <p>一场推演由准备回合开始，随后进行至多八回合（回合上限可调）。每方至少需要配置大营，前锋与中军可留空。任意一方大营兵力归零，战斗立即结束；达到回合上限仍未分出胜负则判定平局。</p>
+            <ol class="timeline">
+              <li><b>准备回合</b><span>读取武将等级与属性；施加设施、阵营、兵种、宝物、被动与一类指挥效果；确定行动顺序。</span></li>
+              <li><b>回合开始</b><span>二类指挥与回合开始型效果生效；清理到期状态；计算本回合行动队列。</span></li>
+              <li><b>行动阶段</b><span>按速度从高到低行动。每名武将依次尝试主动战法、普通攻击、追击战法。</span></li>
+              <li><b>回合结束</b><span>触发回合结束效果；伤兵按 87% 保留；状态持续时间递减。</span></li>
+              <li><b>胜负判定</b><span>大营阵亡立刻判负；否则达到回合上限后比较存续状态，未分胜负为平局。</span></li>
+            </ol>
+            <div class="rule-callout">行动优先级：被动 → 一类指挥 → 二类指挥 → 主动战法 → 普通攻击 → 追击战法。同一武将的多个战法按「自带主战法 → 学习战法一 → 学习战法二」依次尝试。</div>
+          </section>
+
+          <section class="rule-panel" id="rule-damage">
+            <h3><span>贰</span>伤害公式</h3>
+            <div class="formula">伤害 = 属性 × 伤害率 × 兵力系数 × (1 + 全部增伤总和 − 全部减伤总和) × (1 − 抗性) × 随机浮动 × 暴击</div>
+            <ul class="rule-list">
+              <li><b>属性：</b>攻击伤害读取攻击属性，策略伤害读取谋略属性。</li>
+              <li><b>抗性：</b>物理抗性 = 防御 ÷ (防御 + 200 + 攻击方等级 × 4)；策略抗性 = 谋略 ÷ (谋略 + 200 + 施法方等级 × 4)。</li>
+              <li><b>增减伤：</b>所有来源的增伤与减伤进入同一个加减池，先求和再作为一个乘数，不分别相乘；最终倍率 = 1 + Σ增伤 − Σ减伤，下限为 0.1，即最低保留 10% 伤害。</li>
+              <li><b>兵种克制：</b>被克制方对相克方造成的伤害降低 30%，该 −30% 计入上面的增减伤池，不单独相乘；克制方没有额外的 1.2 倍加成。</li>
+              <li><b>兵力系数：</b>由携带兵力分段插值，500 兵约 0.37，10000 兵约 2.20，11000 兵约 2.25，上限约 2.5。</li>
+              <li><b>浮动：</b>普通攻击、反击、分兵在 0.95 至 1.05 之间浮动；战法伤害不浮动。</li>
+              <li><b>暴击：</b>初始暴击率为 0%，上限 50%，基础倍率 1.5，可被暴击伤害加成提高；持续伤害不会暴击。</li>
+              <li><b>持续伤害：</b>同类持续伤害只保留数值最高者；恐慌、燃烧、妖术、动摇分属不同类，可并存。</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel" id="rule-troops">
+            <h3><span>叁</span>兵力、伤兵与恢复</h3>
+            <ul class="rule-list">
+              <li>损失兵力中的 95% 记为伤兵，5% 为永久损失。</li>
+              <li>每完整回合结束时，伤兵按 87% 保留；武将阵亡时伤兵额外按 60% 保留。</li>
+              <li>战斗结束后不再衰减伤兵。战败方溃逃后保留兵力 = 当前兵力 + 现存伤兵 × 87%。</li>
+              <li>恢复量 = 当前兵力 × 300 ÷ (当前兵力 + 3500) × 恢复率 × (1 + 受疗加成)，且不超过伤兵与兵力上限。</li>
+              <li>围困状态下无法恢复兵力；急救与休整属于不同体系，可以叠加。</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel" id="rule-tactics">
+            <h3><span>肆</span>战法释放与生效</h3>
+            <ul class="rule-list">
+              <li>主动战法在行动时按发动率尝试发动；需要准备的战法在下一回合行动时结算。</li>
+              <li>普通攻击命中后，按顺序尝试追击战法。</li>
+              <li>士气会同时影响战法发动率与效果生效几率：倍率 = 1 + (士气 − 100) × 0.006。</li>
+              <li>被动、指挥战法在准备回合或指定时点自动结算，不占用行动。</li>
+              <li>控制状态会阻断对应行为：犹豫封锁主动战法，怯战封锁普通攻击与追击，混乱封锁全部行动，挑衅强制目标，暴走攻击随机目标。</li>
+              <li>洞察免疫混乱、怯战、犹豫、暴走、挑衅；规避可免疫一次伤害；无视规避可穿透规避。</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel" id="rule-conflict">
+            <h3><span>伍</span>冲突判定</h3>
+            <p>核心铁律：<b>同战法大类 + 同效果类型 + 同一目标</b>才会冲突。不同效果、不同大类均可叠加。</p>
+            <div class="table-wrap">
+              <table class="rule-table">
+                <thead><tr><th>效果类型</th><th>冲突范围</th><th>处理方式</th></tr></thead>
+                <tbody>
+                  <tr><td>一类指挥·我军造成伤害提高</td><td>我方同目标</td><td>按速度先施先生效，后手直接无效</td></tr>
+                  <tr><td>一类指挥·我军受到伤害降低</td><td>我方同目标</td><td>后手无效，不叠加</td></tr>
+                  <tr><td>急救</td><td>指挥急救互相冲突</td><td>同目标仅保留一个急救；急救与休整可叠加</td></tr>
+                  <tr><td>同类状态（连击 / 分兵 / 反击 / 洞察 / 规避）</td><td>同目标</td><td>后施加无效，不刷新持续时间</td></tr>
+                  <tr><td>同类持续伤害</td><td>同目标</td><td>只保留数值最高者</td></tr>
+                  <tr><td>同种控制</td><td>同目标</td><td>不可叠加，后施加无效</td></tr>
+                  <tr><td>被动、追击增伤</td><td>同一增减伤池</td><td>不与指挥增伤冲突，数值按加法叠加（不额外相乘）</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rule-callout">示例：大赏三军 + 神兵天降不冲突；大赏三军 + 击势 / 愈战愈勇进入同一增减伤池，按加法叠加；攻其不备 + 神兵天降双易伤叠加；混乱 + 怯战可同时存在；多个反击状态只生效一个。</div>
+          </section>
+
+          <section class="rule-panel" id="rule-control">
+            <h3><span>陆</span>控制与状态一览</h3>
+            <div class="status-grid">
+              <div><b>混乱</b><span>无法普通攻击、发动战法或追击</span></div>
+              <div><b>怯战</b><span>无法普通攻击与追击</span></div>
+              <div><b>犹豫</b><span>无法发动主动战法</span></div>
+              <div><b>挑衅</b><span>强制以施加者为普通攻击目标</span></div>
+              <div><b>暴走</b><span>普通攻击与战法目标随机</span></div>
+              <div><b>围困</b><span>无法恢复兵力</span></div>
+              <div><b>洞察</b><span>免疫硬控</span></div>
+              <div><b>规避</b><span>免疫下一次伤害并消耗层数</span></div>
+              <div><b>连击</b><span>普通攻击后可再攻击一次</span></div>
+              <div><b>先手</b><span>优先行动</span></div>
+              <div><b>反击</b><span>受到普通攻击后反制</span></div>
+              <div><b>分兵</b><span>普通攻击后波及相邻目标</span></div>
+              <div><b>援护</b><span>代替友军承受普通攻击</span></div>
+              <div><b>无法普攻 / 无法主动</b><span>禁用对应行为</span></div>
+            </div>
+          </section>
+
+          <section class="rule-panel" id="rule-restraint">
+            <h3><span>柒</span>兵种克制</h3>
+            <div class="counter-ring">
+              <span class="counter-item">步兵</span><i>克</i>
+              <span class="counter-item">弓兵</span><i>克</i>
+              <span class="counter-item">骑兵</span><i>克</i>
+              <span class="counter-item">步兵</span>
+            </div>
+            <ul class="rule-list">
+              <li>基础克制环：步兵克弓兵、弓兵克骑兵、骑兵克步兵；器械不参与克制。</li>
+              <li>被克制方对相克方造成的伤害降低 30%，该 −30% 计入增减伤池，不单独相乘；克制方没有额外加成。</li>
+              <li>长枪兵克制骑兵、被弓兵克制；白衣死士克制弓兵且自身不受任何兵种克制影响。</li>
+              <li>无视兵种相克 / 不受兵种克制可免除 −30% 惩罚；部分宝物、特性与设施可令首次伤害无视兵种相克。</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel" id="rule-bonus">
+            <h3><span>捌</span>加成体系</h3>
+            <ul class="rule-list">
+              <li><b>阵营：</b>同阵营 3 人，攻击、防御、谋略、速度 +10%；2 人 +8%。</li>
+              <li><b>兵种：</b>同兵系 3 人，攻击、速度 +10%；2 人 +8%。</li>
+              <li><b>设施：</b>军机营（随机单体洞察 1 回合）、疾风营（全体速度 +10）、尚武营（随机单体首次伤害无视克制）、铁壁营（随机单体首次受伤规避）。</li>
+              <li><b>宝物：</b>提供属性、增减伤、距离或主战法强化效果；部分效果仅在特定宝物类型下触发。</li>
+              <li><b>宝物强化：</b>强化等级 0–10，默认 +10。前 5 级每级使第一条词条效果 +100%；6–10 级每级可选择投入第一条或第二条，第二条至多 +500%；第三条词条在 +10 时生效；第四条词条由玩家从词条库自选，同样在 +10 时生效。第二、三条词条缺失时，对应强化方向不可选或自动并入第一条。</li>
+              <li><b>兵种特性：</b>每种兵系可从对应特性中选择两项，提供属性、增减伤或特殊机制。</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel" id="rule-report">
+            <h3><span>玖</span>战报与结算</h3>
+            <ul class="rule-list">
+              <li>战报按准备回合、各行动回合与战斗结束分块记录，可筛选阵营、类别与关键字。</li>
+              <li>伤害条目可展开计算明细，包含属性、伤害率、兵力系数、增减伤总乘数（1 + Σ增伤 − Σ减伤，含兵种克制惩罚）、抗性、浮动与暴击；点击「增减伤详情」可查看每一项来源与合计。</li>
+              <li>数据统计包含造成伤害、承受伤害、治疗、击杀、普通攻击、战法释放、规避与暴击次数。</li>
+              <li>战法统计按「普通攻击 + 每个战法」列出直接杀伤、恢复与增伤，数值为 0 的项目隐藏；未造成杀伤或恢复的战法仍会列出，并标注发动 / 生效情况；触发型战法（如其徐如林）的直接伤害计入该战法本身。</li>
+              <li>战法统计中的增伤，指该战法为队友提供增伤或对敌易伤、使队友额外多造成的兵力损失（不含拥有者自身造成的伤害），按贡献占比分摊；属性、发动率等间接加成不计入。增伤已包含在直接杀伤中，不是额外伤害。</li>
+              <li>战败方武将溃逃保留兵力 = 当前兵力 + 伤兵 × 87%；大营阵亡时立即判负。</li>
+              <li>同一随机种子会复现同一场战斗，可用于对比阵容微调；批量模拟最多 10 万局，以当前种子为基准为每局派生不同种子，统计攻方胜、平、负的次数与占比。批量模拟会自动按 CPU 核心数多线程并行（最多 12 线程），并行不可用时回退单线程。</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel" id="rule-data">
+            <h3><span>拾</span>数据说明</h3>
+            <ul class="rule-list">
+              <li>本图鉴共收录 <b data-count="heroes">—</b> 名武将、<b data-count="tactics">—</b> 个战法、<b data-count="treasures">—</b> 件宝物、<b data-count="entries">—</b> 条宝物词条，以及全部进阶兵种与兵种特性。</li>
+              <li>战法与宝物效果由本地数据表中的结构化描述驱动；无法逐字建模的描述会采用近似模型。</li>
+              <li>当战法缺少成长率时，按伤害率或基础数值估算成长率，并在数据中标记为估算值，共 <b data-count="estimates">—</b> 处。</li>
+              <li>本工具为玩家自制推演器，非官方工具；数值口径以本地机制文档与数据表为准。</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>战斗模拟器</span>
+    <span>数据全量本地载入 · 战斗过程可复现</span>
+  </footer>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+<script src="js/data.js?v=41"></script>
+<script src="js/engine.js?v=38"></script>
+<script src="js/compare-metrics.js?v=38"></script>
+<script src="js/ocr.js?v=67"></script>
+<script src="js/app.js?v=38"></script>
+</body>
+</html>

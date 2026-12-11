@@ -1,0 +1,33 @@
+{
+  "ui_theme": "light",
+  "ws_url": "wss://example.invalid",
+  "api_token": "",
+  "site_user": "gy060211",
+  "local_store": {
+    "enabled": true,
+    "dir": "",
+    "file": "capture_local.sqlite",
+    "read_source": "local",
+    "read_file": "",
+    "read_tables": [
+      "reports_raw",
+      "sync_outbox"
+    ],
+    "read_days": 0,
+    "raw_retention_days": 0,
+    "upload_enabled": true,
+    "upload_interval": 15
+  },
+  "overlay_items": [
+    "commandOrders",
+    "battleMonitor",
+    "teamFloating"
+  ],
+  "overlay_exchange_range": "day",
+  "screen_overlay": true,
+  "public_team_code": "",
+  "screen_region": "",
+  "screen_window": {},
+  "screen_poll_ms": 1200,
+  "capture_interface": "auto"
+}

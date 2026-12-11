@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 用于在 Android 11+ 上枚举已安装的游戏包名（渠道服包名可能不同），以便只劫持游戏流量 -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 点地队伍提醒：选「悬浮窗」展示时需要系统悬浮窗权限（授权页由 App 内主动拉起） -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- 【v1-plus】Android 11+ 解析系统语音引擎（紧急指令播报）需要显式声明 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".CaptureApplication"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.StzbCapture">
+
+        <!-- 【2026-11-17 修复 WS 401】不再跑独立进程 :tun。
+             原因：MODE_PRIVATE 的 SharedPreferences 按进程隔离，登录 token 写在主进程，
+             抓包服务在 :tun 进程读到的是空 token → 上报 WS 握手被服务端 401 拒绝 → 抓不到包。
+             改回主进程后 token 天然共享。代价：native(tun2socks) 崩溃会导致整个 App 闪退，
+             但新版 so 已验证可正常加载，且「能抓到包」优先。 -->
+        <service
+            android:name=".CaptureVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="specialUse">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="游戏流量抓包与上报" />
+        </service>
+
+        <!-- 点地提醒的悬浮卡片：按需弹出为短生命周期（收起即消失），持续显示为常驻小窗 -->
+        <service
+            android:name=".OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="点地队伍悬浮卡片（按需弹出或常驻显示）" />
+        </service>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/app_name">
+            <!-- configChanges 必须声明：专业模式要横屏，若不声明，旋转会把
+                 Activity 连 WebView 一起重建，页面里的抓包队列和已渲染数据全丢。
+                 默认竖屏，进专业模式由网页调 STZB.setOrientation 切成横屏。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".WebPortalActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:label="网页端" />
+            <!-- 整包更新：把下载到 cacheDir/apk 的安装包以 content:// 交给系统安装器 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+</application>
+
+</manifest>

@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>联合指挥系统『安卓beta』</title>
+<style>
+  :root{
+    /* ===== 终末地（Endfield）风格 · 与 Windows 桌面端 client/theme.py 完全同色 ===== */
+    /* 深色外壳 */
+    --bg:#0d0f12; --bg2:#14171b; --surface:#1a1e23; --surface2:#232830; --line:#2c323a;
+    --text:#e8eaed; --sub:#9aa1a9;
+    /* 浅色内容面板（终末地标志：浅色浮层压深底） */
+    --panel:#e9ebee; --panel2:#f4f5f7; --panelLine:#c6cbd1;
+    --panelInk:#14171a; --panelSub:#545a61; --panelSub2:#858b92;
+    /* 强调色 */
+    --brand:#ffd400; --brandD:#8a6d00; --brandL:#fff3bf; --onBrand:#14171a;
+    --lime:#c6f000; --teal:#35d6c4; --cyan:#3fb6ff; --magenta:#ff4f9a; --violet:#9b7bff;
+    /* 语义色 */
+    --atk:#ff5c5c; --def:#2ed47a; --win:#2ed47a; --lose:#ff5c5c; --draw:#b6c2bd;
+    --warn:#f5a524; --info:#3fb6ff; --gold:#8a6d00;
+    /* 浅底可读的深色语义色（与桌面端 WARN/POS 同值）—— 落在浅色面板里自动切换 */
+    --winInk:#0f8a5f; --loseInk:#c2410c; --atkInk:#c2410c;
+    --infoInk:#0d5c96; --warnInk:#c2410c; --goldInk:#8a6d00;
+    --cut:10px;
+  }
+  /* 浅色面板作用域：面板内所有 var(--text/--sub/--line/--surface*) 自动转深色，
+     无需逐个元素改写 —— 这是两端风格统一的关键机制 */
+  .card,.stat,.tile,.slot,.pk,.side,.pklist{
+    --text:var(--panelInk); --sub:var(--panelSub); --line:var(--panelLine);
+    --surface:var(--panel2); --surface2:var(--panel2);
+    /* 浅底上语义色换成可读的深色版 */
+    --win:var(--winInk); --lose:var(--loseInk); --atk:var(--atkInk);
+    --info:var(--infoInk); --warn:var(--warnInk); --gold:var(--goldInk);
+    color:var(--panelInk);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{background:var(--bg);background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:26px 26px;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px}
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg2);border-bottom:1px solid var(--line);position:relative;z-index:2}
+  header .title{font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;display:flex;align-items:center;gap:6px}
+  header .title::before{content:"//";color:var(--brand);font-weight:800}
+  header .spacer{flex:1}
+  .pill{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+  .pill.on{color:var(--win);border-color:var(--win)}
+  .pill.off{color:var(--sub)}
+  .mini{font-size:12px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--text)}
+  .mini:active{opacity:.6}
+  main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:10px}
+  nav{display:flex;gap:5px;overflow-x:auto;background:var(--bg2);border-top:1px solid var(--line);scrollbar-width:none;padding:6px 5px max(env(safe-area-inset-bottom,0px),6px)}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:0 0 auto;min-width:54px;background:transparent;border:1px solid var(--line);color:var(--sub);padding:7px 9px;font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:2px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+  nav button .ic{font-size:16px;line-height:1}
+  nav button.active{background:var(--brand);color:var(--onBrand);border-color:var(--brand);font-weight:700}
+  nav button.active .ic{color:var(--onBrand)}
+  .card{background:var(--panel);border:1px solid var(--panelLine);border-radius:0;padding:11px 13px;margin-bottom:9px;min-width:0;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .card.tight{padding:9px 10px}
+  .card .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .card .meta{color:var(--sub);font-size:12px;margin-top:4px;line-height:1.55}
+  .atk{color:var(--atk);font-weight:600}
+  .def{color:var(--def);font-weight:600}
+  .arrow{color:var(--sub)}
+  .badge{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--surface2);color:var(--sub);margin-left:4px;white-space:nowrap}
+  .badge.win{background:rgba(46,204,113,.15);color:var(--win)}
+  .badge.lose{background:rgba(231,76,60,.15);color:var(--lose)}
+  .badge.draw{background:rgba(189,195,199,.15);color:var(--draw)}
+  .badge.info{background:rgba(52,152,219,.15);color:var(--info)}
+  .badge.gold{background:rgba(212,175,55,.16);color:var(--gold)}
+  /* 浅色面板内的徽章：浅底深字，保证可读 */
+  .card .badge,.stat .badge,.tile .badge{background:var(--panel2);color:var(--panelSub)}
+  .card .badge.win,.stat .badge.win{background:rgba(46,204,113,.26);color:var(--winInk)}
+  .card .badge.lose,.stat .badge.lose{background:rgba(255,92,92,.24);color:var(--loseInk)}
+  .card .badge.draw,.stat .badge.draw{background:rgba(140,150,160,.26);color:#454d55}
+  .card .badge.info,.stat .badge.info{background:rgba(63,182,255,.24);color:var(--infoInk)}
+  .card .badge.gold,.stat .badge.gold{background:rgba(255,212,0,.34);color:var(--goldInk)}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed var(--line)}
+  .kv:last-child{border-bottom:none}
+  .kv span{color:var(--sub);flex:0 0 auto}
+  .kv b{font-weight:600;text-align:right;word-break:break-all}
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .subtabs button{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--sub)}
+  .subtabs button.active{background:var(--brand);color:var(--onBrand);border-color:var(--brand);font-weight:700}
+  .bigbtn{width:100%;padding:13px;border-radius:0;border:none;font-size:15px;font-weight:700;margin:6px 0 12px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+  .bigbtn.start{background:var(--brand);color:var(--onBrand)}
+  .bigbtn.stop{background:var(--lose);color:#fff}
+  .bigbtn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .mini,.seg button,.subtabs button,.chip{border-radius:0}
+  .mini{border-color:var(--line);background:var(--surface2)}
+  .mini:active{background:var(--brand);color:var(--onBrand)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}
+  .chip{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+  .chip b{color:var(--brand)}
+  .chip.on{background:var(--brand);color:var(--onBrand);border-color:var(--brand);font-weight:700}
+  .chip.on b{color:var(--onBrand)}
+  .empty{color:var(--sub);text-align:center;padding:30px 10px;font-size:13px;line-height:1.7}
+  .hint{color:var(--sub);font-size:12px;line-height:1.6;margin:8px 0}
+  input,select{width:100%;padding:9px;border-radius:0;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:14px;margin:4px 0}
+  label{color:var(--sub);font-size:12px;display:block;margin-top:8px}
+  pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--sub);max-height:280px;overflow:auto}
+  .row2{display:flex;gap:8px}
+  .row2>*{flex:1}
+  .toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--surface);border:1px solid var(--brand);color:var(--text);padding:9px 16px;border-radius:0;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:86vw;text-align:center}
+  .toast.show{opacity:1}
+  .loading{color:var(--sub);text-align:center;padding:20px}
+  .subt{color:var(--sub);font-size:12px;margin:14px 2px 7px;display:flex;align-items:center;gap:6px}
+  .subt::after{content:"";flex:1;height:1px;background:var(--line)}
+  .subt .num{color:var(--brand);font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 6px}
+  .tile{background:var(--panel);border:1px solid var(--panelLine);border-radius:0;padding:11px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+  .tile:active{opacity:.6}
+  .tile .ic{font-size:20px;line-height:1}
+  .tile .lb{font-size:12px;color:var(--text);font-weight:600}
+  .tile .bd{font-size:10px;color:var(--sub);line-height:1.3}
+  .tile.warn{border-color:var(--brand2)}
+  .tile.warn .bd{color:var(--brand2)}
+  .logbox{background:var(--bg2);border:1px solid var(--line);border-radius:0;padding:8px;max-height:calc(100vh - 220px);overflow:auto}
+  .logline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;color:var(--text);word-break:break-all;padding:2px 0;border-bottom:1px dotted var(--line)}
+
+  /* 统计卡 */
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:2px 0 10px}
+  .stat{background:var(--panel);border:1px solid var(--panelLine);border-radius:0;padding:8px 9px;min-width:0;overflow:hidden;border-top:3px solid var(--brand)}
+  .stat .k{font-size:10px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{font-size:15px;font-weight:700;margin-top:2px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v.pos{color:var(--win)} .stat .v.neg{color:var(--lose)} .stat .v.gold{color:var(--gold)}
+  .stat .u{font-size:10px;color:var(--sub);font-weight:400;margin-left:2px}
+
+  /* 战报行 */
+  .bt{display:flex;flex-direction:column;gap:3px}
+  .bt .l1{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13px}
+  .bt .nm{font-weight:600;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bt .l2{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--sub)}
+  .bt .l2 b{color:var(--text);font-weight:600}
+  .bt .l3{font-size:11px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap}
+  .ex{font-weight:700}
+  .ex.pos{color:var(--win)} .ex.neg{color:var(--lose)} .ex.mid{color:var(--draw)}
+
+  /* 详情 */
+  .detail{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+  .side{background:var(--panel2);border-radius:4px;padding:8px 9px;margin-bottom:6px}
+  .side .hd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  .side .hd .tg{font-size:10px;padding:1px 6px;border-radius:5px;color:#fff}
+  .side .tg.a{background:var(--atk)} .side .tg.d{background:var(--def)}
+  .side .ln{font-size:11px;color:var(--sub);margin-top:3px;display:flex;justify-content:space-between;gap:8px}
+  .side .ln b{color:var(--text)}
+  .hbar{height:4px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden;margin-top:5px}
+  .hbar i{display:block;height:100%;border-radius:3px}
+  .hrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;font-size:11.5px;padding:4px 6px;border-radius:4px;margin-bottom:3px;background:rgba(0,0,0,.045)}
+  .hrow .p{color:var(--sub);font-size:10px;min-width:26px}
+  .hrow .n{font-weight:700}
+  .hrow .lv{color:var(--sub);font-size:10px}
+  .hrow .so{color:var(--sub)}
+  .hrow .sk{color:#9fb4d0;font-size:10.5px}
+  .hrow .gr{color:var(--gold);font-size:10.5px}
+  .hrow.a{background:rgba(255,92,92,.12)}
+  .hrow.d{background:rgba(46,204,113,.13)}
+
+  /* 行军 */
+  .prog{height:5px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:6px}
+  .prog i{display:block;height:100%;background:var(--brand);border-radius:3px}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .tag{font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--surface2);color:var(--sub)}
+  .tag.v{color:var(--violet);background:rgba(139,124,246,.14)}
+  .tag.g{color:var(--gold);background:rgba(212,175,55,.14)}
+  .tag.b{color:var(--info);background:rgba(52,152,219,.14)}
+
+  /* 表格型列表 */
+  .trow{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .trow:last-child{border-bottom:none}
+  .trow .l{display:flex;gap:6px;align-items:center;min-width:0}
+  .trow .l .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .trow .r{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;color:var(--sub)}
+  .trow .r b{color:var(--text);font-weight:600}
+  .sub2{font-size:10.5px;color:var(--sub)}
+  .more{width:100%;padding:9px;border-radius:0;border:1px dashed var(--line);background:none;color:var(--sub);font-size:12px;margin:4px 0 12px}
+
+  /* ===== 抽屉导航（复刻桌面端左侧导航的 22 项） ===== */
+  header .title{font-size:13.5px;max-width:calc(100vw - 150px);overflow:hidden;text-overflow:ellipsis}
+  #menuBtn{font-size:17px;padding:2px 8px;line-height:1.2}
+  .drawer{position:fixed;top:0;left:0;bottom:0;width:80vw;max-width:330px;background:var(--bg2);border-right:1px solid var(--line);z-index:60;transform:translateX(-102%);transition:transform .22s ease;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .drawer.show{transform:none}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55;opacity:0;pointer-events:none;transition:opacity .22s}
+  .mask.show{opacity:1;pointer-events:auto}
+  .drawer .dh{padding:13px 15px;font-weight:700;color:var(--brand);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);font-size:14px;display:flex;align-items:center;justify-content:space-between}
+  .drawer .dh .cl{font-size:18px;color:var(--sub);font-weight:400}
+  .drawer .dg{padding:10px 15px 3px;font-size:11px;color:var(--sub);letter-spacing:.5px}
+  .drawer .di{display:flex;align-items:center;gap:11px;padding:11px 15px;font-size:13.5px;color:var(--text);border-bottom:1px solid rgba(255,255,255,.035)}
+  .drawer .di:active{background:var(--surface)}
+  .drawer .di.on{color:var(--brand);background:rgba(255,212,0,.10);font-weight:700}
+  .drawer .di .ic{width:20px;text-align:center;font-size:16px;color:var(--sub);flex:0 0 20px}
+  .drawer .di.on .ic{color:var(--brand)}
+  .drawer .di .tag{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:5px;background:var(--surface);color:var(--sub)}
+  .drawer .di .tag.net{background:rgba(52,152,219,.16);color:var(--info)}
+
+  /* ===== 战斗推演 / 回放 ===== */
+  .seg{display:flex;gap:6px;margin:4px 0 10px}
+  .seg button{flex:1;font-size:12.5px;padding:8px 0;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--sub)}
+  .seg button.on{background:var(--brand);color:var(--onBrand);border-color:var(--brand);font-weight:700}
+  .frm{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .frm .fi{flex:1 1 44%;min-width:0}
+  .frm label{margin-top:0}
+  .slot{border:1px solid var(--panelLine);border-radius:0;padding:9px 10px;background:var(--panel2);margin-bottom:7px}
+  .slot .hd{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+  .slot .hd .ps{font-size:10px;padding:1px 6px;border-radius:5px;background:rgba(212,175,55,.16);color:var(--gold);font-weight:600}
+  .slot .hd .clr{margin-left:auto;font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:none}
+  .slot .ln{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--sub);margin-top:3px}
+  .slot .ln b{color:var(--text)}
+  .slot .empty-slot{color:var(--sub);font-size:12px;padding:6px 0}
+  .bar{height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;display:flex;margin:6px 0}
+  .bar i{display:block;height:100%}
+  .ratebar{display:flex;height:24px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:6px 0}
+  .ratebar i{display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#fff;font-weight:700;min-width:0;overflow:hidden}
+  .pklist{max-height:44vh;overflow:auto;border:1px solid var(--panelLine);border-radius:0;background:var(--panel2)}
+  .pk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);font-size:12.5px}
+  .pk:last-child{border-bottom:none}
+  .pk .n{font-weight:600}
+  .pk .s{color:var(--sub);font-size:11px;margin-left:auto;text-align:right}
+  /* 回放 */
+  .rp-stage{position:relative;background:linear-gradient(180deg,#151922,#10131a);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:230px;overflow:hidden}
+  .rp-side{display:flex;gap:6px;justify-content:space-between;margin:4px 0}
+  .rp-unit{flex:1;min-width:0;border-radius:9px;padding:6px;background:rgba(255,255,255,.045);border:1px solid transparent;transition:.15s;position:relative}
+  .rp-unit.acting{border-color:var(--brand);box-shadow:0 0 0 1px rgba(212,175,55,.4)}
+  .rp-unit.dead{opacity:.32;filter:grayscale(1)}
+  .rp-unit .nm{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rp-unit .ps{font-size:10px;color:var(--sub)}
+  .rp-unit .tr{font-size:11px;color:var(--text);font-weight:600}
+  .rp-unit .hp{height:4px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}
+  .rp-unit .hp i{display:block;height:100%;background:var(--win);border-radius:3px;transition:width .25s}
+  .rp-unit .bd{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
+  .rp-unit .bd span{font-size:9px;padding:0 4px;border-radius:4px;background:rgba(139,124,246,.2);color:#c3b8ff}
+  .rp-c{position:absolute;font-size:12px;font-weight:800;pointer-events:none;animation:fly .8s ease-out forwards;z-index:5;text-shadow:0 1px 3px #000}
+  @keyframes fly{0%{opacity:1;transform:translateY(0) scale(.85)}100%{opacity:0;transform:translateY(-26px) scale(1.25)}}
+  .rp-banner{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:15px;font-weight:800;color:var(--brand);text-shadow:0 2px 8px #000;animation:bn 1s ease-out forwards;z-index:6;pointer-events:none}
+  @keyframes bn{0%{opacity:0;transform:scale(.8)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+  .rp-line{font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.55;color:var(--sub);max-height:110px;overflow:auto;margin-top:6px}
+  .rp-line .hi{color:var(--brand)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="menuBtn" class="mini">☰</button>
+    <div class="title">联合指挥系统『安卓beta』</div>
+    <div class="spacer"></div>
+    <div id="statusPill" class="pill off">○ 空闲</div>
+    <button id="resync" class="mini">重传</button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav">
+    <button data-view="overview"><span class="ic">◇</span>概览</button>
+    <button data-view="battle"><span class="ic">☰</span>战报</button>
+    <button data-view="march"><span class="ic">➤</span>行军</button>
+    <button data-view="member"><span class="ic">◈</span>成员</button>
+    <button id="navMore"><span class="ic">⋯</span>全部</button>
+  </nav>
+</div>
+
+<div id="mask" class="mask"></div>
+<aside id="drawer" class="drawer">
+  <div class="dh"><span>功能导航</span><span class="cl" id="drawerClose">✕</span></div>
+  <div id="drawerList"></div>
+</aside>
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================================
+   安卓客户端 —— 界面层
+   对齐 Windows 桌面端的页面与字段：
+     概览 / 战报查询 / 攻城战报 / 考勤统计 / 同盟成员 / 战场监控 / 拍卖行宝物
+   数据全部来自本机数据获取库（STZB.getMessages），不依赖网页端。
+   ========================================================================= */
+
+const TYPE_LABEL = {
+  battleReportOther:'野对战报', battleReport:'攻城战报', battleReportAI:'AI战报',
+  attendance:'攻城考勤', marchTeam:'行军部队', player:'玩家信息',
+  teamUser:'同盟成员', leaderboard:'排行榜', battleChallenge:'阵营叫阵', baowu:'拍卖行宝物',
+  all:'全部消息',
+};
+/* 与 game_mapper 常量保持一致 */
+const GJ_HP_THRESHOLD = 13000;
+const WIN_RESULTS = [1,2,3,4,5,10,18];
+const DEMOLISH_KEYWORDS = ['精兵'];
+const GARRISON_KEYWORDS = ['守军','守城','城池'];
+const RESULT_TEXT = {0:'失败',1:'胜利',2:'胜利·占领',3:'胜利·占城',4:'胜利·沦陷',
+  5:'成功占领或解救',6:'平局',7:'同归于尽',8:'平·对NPC',10:'胜利·剿灭',
+  13:'平·立即撤退',14:'未知',18:'胜利'};
+const STATE_TEXT = {garrison:'驻守',retreat:'撤退',march:'出征',transfer:'调动'};
+const STATUS_TEXT = {marching:'行军中',arrived:'已到达',returning:'返回中',returned:'已返回',unknown:'未知'};
+const POS_ORDER = {'大营':0,'中军':1,'前锋':2};
+
+const S = {
+  view:'overview',
+  battle:{kw:'',res:'',ready:false,minHp:false,limit:40,open:{}},
+  war:{city:'',min:'',max:'',mode:'city'},
+  attend:{place:'',group:''},
+  member:{group:'',kw:'',tab:'list'},
+  march:{state:'',only:false},
+  baowu:{tab:''},
+  total:0,
+};
+
+/* ---------------- 通用 ---------------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ if(s===null||s===undefined) return ''; return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(v){ return (v===null||v===undefined||v==='')?'—':v; }
+function num(v){ const n=Number(v); return isFinite(n)?n:0; }
+function has(v){ return v!==null && v!==undefined && v!==''; }
+function fmtN(v){ if(!has(v)) return '—'; const n=Number(v); return isFinite(n)?n.toLocaleString('zh-CN'):String(v); }
+function verdict(r){ if(r>=1.2) return '优'; if(r>=0.85) return '平'; if(r>=0.5) return '亏'; return '大亏'; }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1900); }
+function badge(text,cls){ return text? '<span class="badge '+(cls||'')+'">'+esc(text)+'</span>':''; }
+
+/* ================= 内核数据接管原生页面 =================
+   抓到的报文会进本地内核的库（data.sqlite），出厂库/导入的电脑端库也在那儿。
+   下面几个原生页面的聚合函数原来只读「数据获取队列」，新装或导入库之后会全空，
+   所以改成：内核数据优先，数据获取队列里的新报文再叠上去。
+   保留 rowsOf 原有的「消息数组」形状，聚合函数一行都不用动。 */
+const KROWS = {};   // type -> [{ raw: '{"type":..,"data":[..]}' }]
+
+function timeToNum(s){
+  const t = String(s || '').trim();
+  if(!t) return 0;
+  const v = Date.parse(t.replace(' ', 'T'));
+  return isFinite(v) ? v : 0;
+}
+
+/* 接口行 -> 数据获取报文里的字段名（battleId/x/y 是页面在用的老名字） */
+function krBattleRow(r){
+  return {
+    battleId: r.id,
+    attackName: r.attackName, defendName: r.defendName,
+    attackUnionName: r.attackUnionName, defendUnionName: r.defendUnionName,
+    result: r.result, resultStr: r.resultStr,
+    timeStr: r.timeStr, time: timeToNum(r.timeStr),
+    widName: r.widName,
+    x: r.xCoord, y: r.yCoord,
+    attackHp: r.attackHp, attackNow: r.attackNow,
+    defendHp: r.defendHp, defendNow: r.defendNow,
+    isCity: r.isCity, isAi: r.isAi, firstOccupy: r.firstOccupy,
+    attackHeroInfo: r.attackHeroInfo, defendHeroInfo: r.defendHeroInfo,
+    mvpSvpPos: r.mvpSvpPos, allExp: r.allExp,
+  };
+}
+
+/** 从内核拉一次历史数据；返回拿到的行数（0 表示内核没数据/不可用） */
+async function hydrateFromKernel(){
+  if(typeof window.__localApi !== 'function') return 0;
+  let got = 0;
+
+  // 战报：最近 300 条，够页面翻，也不至于把内存顶起来
+  try{
+    const d = await gGet('/game/battleReport/other/new', { page: 0, size: 300 }, 40);
+    const rows = (d && d.content) || [];
+    if(rows.length){
+      KROWS.battleReportOther = [{
+        raw: JSON.stringify({ type: 'battleReportOther', data: rows.map(krBattleRow) })
+      }];
+      got += rows.length;
+    }
+  }catch(e){ console.warn('[内核] 战报预取失败', e && e.message); }
+
+  // 成员：接口按日期取，用最新那一天
+  try{
+    const ds = await gGet('/game/teamUser/data');
+    const days = Array.isArray(ds) ? ds : [];
+    const newest = days[0] && (days[0].data || days[0].date);
+    if(newest){
+      const us = await gGet('/game/teamUser', { date: newest }, 40);
+      if((us || []).length){
+        KROWS.teamUser = [{ raw: JSON.stringify({ type: 'teamUser', data: us }) }];
+        got += us.length;
+      }
+    }
+  }catch(e){ console.warn('[内核] 成员预取失败', e && e.message); }
+
+  return got;
+}
+
+function loadMsgs(type, limit){
+  try{ return JSON.parse(STZB.getMessages(type, limit||200, 0))||[]; }catch(e){ return []; }
+}
+function rowsOf(type, limit){
+  const out=[];
+  const k=KROWS[type];
+  if(k && k.length) out.push.apply(out, k);
+  try{ loadMsgs(type, limit||200).forEach(m=>out.push(m)); }catch(e){}
+  // 统一成「消息对象」：内核预取的和本地抓到的都是 {raw:'{type,data}'}
+  const msgs=[];
+  out.forEach(m=>{
+    try{
+      const o = (m && typeof m.raw === 'string') ? JSON.parse(m.raw) : m;
+      if(o) msgs.push(o);
+    }catch(e){}
+  });
+  return msgs;
+}
+function statsMap(){ try{ return JSON.parse(STZB.getStats())||{}; }catch(e){ return {}; } }
+function statusOf(){ try{ return JSON.parse(STZB.getStatus())||{}; }catch(e){ return {}; } }
+
+/* ---------------- 数据聚合 ---------------- */
+function collectBattles(limit){
+  const out=[], seen=new Set();
+  rowsOf('battleReportOther', limit||300).forEach(msg=>{
+    (msg.data||[]).forEach(vo=>{
+      if(!vo) return;
+      const k = has(vo.battleId) ? ('b'+vo.battleId)
+        : ('k'+(vo.attackName||'')+'|'+(vo.defendName||'')+'|'+(vo.timeStr||''));
+      if(seen.has(k)) return;
+      seen.add(k); out.push(vo);
+    });
+  });
+  out.sort((a,b)=>(num(b.time))-(num(a.time)));
+  return out;
+}
+function collectMembers(){
+  const map=new Map();
+  rowsOf('teamUser', 8).forEach(msg=>{
+    (msg.data||[]).forEach(u=>{ if(u && u.name && !map.has(u.name)) map.set(u.name,u); });
+  });
+  return Array.from(map.values());
+}
+function collectMarches(){
+  const map=new Map();
+  rowsOf('marchTeam', 80).forEach(msg=>{
+    (msg.data||[]).forEach(t=>{
+      const k = t && (t.marchId||t.id);
+      if(k && !map.has(k)) map.set(k,t);
+    });
+  });
+  return Array.from(map.values());
+}
+function collectBaowu(){
+  const map=new Map();
+  rowsOf('baowu', 60).forEach(msg=>{
+    (msg.data||[]).forEach(b=>{
+      if(!b) return;
+      const k = (b.code||0)+'_'+(b.codeCode||0);
+      if(!map.has(k)) map.set(k,b);
+    });
+  });
+  return Array.from(map.values());
+}
+/* 攻城战报：每条消息是某城市的全量快照，取最新一条 */
+function collectCities(){
+  const map=new Map();
+  rowsOf('battleReport', 60).forEach(msg=>{
+    const c=msg.cityName||'—';
+    if(!map.has(c)) map.set(c,(msg.data||[]).slice());
+  });
+  return map;
+}
+function collectAi(){
+  const map=new Map();
+  rowsOf('battleReportAI', 40).forEach(msg=>{
+    const d=msg.tab||'—';
+    if(!map.has(d)) map.set(d,(msg.data||[]).slice());
+  });
+  return map;
+}
+/* 考勤：优先用解码层产出的 attendance；老数据从城池战报现算 */
+function attendFromBattle(vo){
+  if(!vo || !has(vo.battleId) || !vo.attackName) return null;
+  const dn = vo.defendName||'';
+  let kind='main';
+  if(DEMOLISH_KEYWORDS.some(k=>dn.indexOf(k)>=0)) kind='demolish';
+  else if(GARRISON_KEYWORDS.some(k=>dn.indexOf(k)>=0)) kind='main';
+  else kind = (num(vo.defendHp) >= GJ_HP_THRESHOLD) ? 'main' : 'demolish';
+  let kills=0;
+  (vo.defendHeroInfo||[]).forEach(h=>{ kills += Math.max(0, num(h.fullSoldier)-num(h.curSoldier)); });
+  if(!kills && kind==='main') kills = Math.max(0, num(vo.defendHp));
+  const m = /[（(]\s*(\d{1,4})\s*[,，]\s*(\d{1,4})\s*[)）]/.exec(vo.widName||'');
+  return {
+    battleId: vo.battleId, attackName: vo.attackName, defendName: dn,
+    kind: kind, win: WIN_RESULTS.indexOf(num(vo.result))>=0, kills: kills,
+    result: vo.result, resultStr: vo.resultStr, place: vo.widName,
+    coord: m ? (m[1]+','+m[2]) : '', timeStr: vo.timeStr,
+  };
+}
+function collectAttendance(battles){
+  const map=new Map();
+  rowsOf('attendance', 200).forEach(msg=>{
+    (msg.data||[]).forEach(e=>{
+      if(e && has(e.battleId) && !map.has(e.battleId)) map.set(e.battleId, e);
+    });
+  });
+  if(!map.size){
+    (battles||collectBattles(300)).forEach(vo=>{
+      if(!vo.isCity) return;
+      const e=attendFromBattle(vo);
+      if(e && !map.has(e.battleId)) map.set(e.battleId, e);
+    });
+  }
+  return Array.from(map.values());
+}
+/* 我方同盟：设置里可手填，否则自动推断 */
+function ourUnion(){
+  const s=(localStorage.getItem('ourUnion')||'').trim();
+  if(s) return s;
+  const ps=rowsOf('player',3);
+  for(const m of ps){
+    const d=m.data||{};
+    const u=(d.unionName||d.allianceName||'').trim();
+    if(u) return u;
+  }
+  const cnt={};
+  collectBattles(150).forEach(v=>{
+    [v.attackUnionName,v.defendUnionName].forEach(u=>{
+      u=(u||'').trim(); if(u) cnt[u]=(cnt[u]||0)+1;
+    });
+  });
+  let best='', n=0;
+  Object.keys(cnt).forEach(k=>{ if(cnt[k]>n){ n=cnt[k]; best=k; } });
+  return best;
+}
+function sideOf(vo, our){
+  const au=(vo.attackUnionName||'').trim(), du=(vo.defendUnionName||'').trim();
+  if(our && du===our && au!==our) return 'defend';
+  return 'attack';
+}
+function sumCur(list){ let s=0; (list||[]).forEach(h=>{ s += num(h.curSoldier); }); return s; }
+/* 兵力交换比（敌方损失 / 我方损失），口径同桌面端 battle_exchange_text */
+function exchangeOf(vo, our){
+  const ah=num(vo.attackHp), dh=num(vo.defendHp);
+  if(!ah && !dh) return null;
+  let an=vo.attackNow, dn=vo.defendNow;
+  const ahs=(vo.attackHeroInfo||[]).length, dhs=(vo.defendHeroInfo||[]).length;
+  if(!has(an)){ if(ahs) an=sumCur(vo.attackHeroInfo); else return null; }
+  if(!has(dn)){ if(dhs) dn=sumCur(vo.defendHeroInfo); else return null; }
+  an=num(an); dn=num(dn);
+  const side=sideOf(vo, our);
+  const ourLost   = side==='attack' ? Math.max(0, ah-an) : Math.max(0, dh-dn);
+  const enemyLost = side==='attack' ? Math.max(0, dh-dn) : Math.max(0, ah-an);
+  if(ourLost<=0) return {txt: enemyLost>0?'∞·无损':'—', ratio: enemyLost>0?Infinity:null, ourLost, enemyLost, side};
+  const r=enemyLost/ourLost;
+  return {txt:r.toFixed(2)+'·'+verdict(r), ratio:r, ourLost, enemyLost, side};
+}
+function exClass(ex){ if(!ex||ex.ratio===null) return 'mid'; return ex.ratio>=1.2?'pos':(ex.ratio>=0.85?'mid':'neg'); }
+
+/* =========================================================================
+   概览
+   ========================================================================= */
+function renderOverview(){
+  const stats=statsMap();
+  const total=Object.keys(stats).reduce((a,k)=>a+num(stats[k]),0);
+  const st=statusOf();
+  const run=!!st.running;
+  const crashed = !!st.requested && !st.alive;
+  const portalOk = (st.serverUrl||'') && (st.token||'');
+
+  const members=collectMembers();
+  const battles=collectBattles(200);
+  const marches=collectMarches();
+  const ours=ourUnion();
+
+  const today=new Date();
+  const y=today.getFullYear(), mo=String(today.getMonth()+1).padStart(2,'0'), da=String(today.getDate()).padStart(2,'0');
+  const todayKey=y+'-'+mo+'-'+da;
+  const todayBattles=battles.filter(b=>String(b.timeNyr||b.timeStr||'').slice(0,10)===todayKey);
+  const scope = todayBattles.length? todayBattles : battles.slice(0,60);
+  const scopeLabel = todayBattles.length? '今日' : '最近';
+
+  let win=0, lose=0, draw=0, ourLost=0, enemyLost=0;
+  scope.forEach(b=>{
+    const r=num(b.result, -1);
+    if(WIN_RESULTS.indexOf(r)>=0) win++;
+    else if(r===6||r===8||r===13||r===7) draw++;
+    else lose++;
+    const ex=exchangeOf(b, ours);
+    if(ex){ ourLost+=ex.ourLost; enemyLost+=ex.enemyLost; }
+  });
+  const tex = ourLost>0 ? (enemyLost/ourLost) : (enemyLost>0?Infinity:null);
+
+  // 全部功能入口：与 PC 端左侧导航同构（本机页面 + 服务端页面）
+  const tileGroups = [
+    ['本机数据', [
+      {v:'battle', ic:'☰', lb:'战报', bd:'检索/阵容'},
+      {v:'war',    ic:'⊞', lb:'攻城', bd:'城市/AI'},
+      {v:'attend', ic:'◷', lb:'考勤', bd:'主力/拆迁'},
+      {v:'member', ic:'◈', lb:'成员', bd:'名单/排行'},
+      {v:'march',  ic:'➤', lb:'行军', bd:'实时队伍'},
+      {v:'baowu',  ic:'◭', lb:'宝物', bd:'拍卖行'},
+    ]],
+    ['推演分析', [
+      {v:'sim',      ic:'⚔', lb:'战斗推演', bd:'阵容/回放'},
+      {v:'analysis', ic:'◭', lb:'战报推演', bd:'胜率/归因'},
+      {v:'compare',  ic:'⇄', lb:'英雄对比', bd:'单挑/四维'},
+      {v:'codex',    ic:'▦', lb:'武将图鉴', bd:'武将/战法'},
+      {v:'teams',    ic:'⛨', lb:'队伍查询', bd:'角色/交换比'},
+      {v:'sandbox',  ic:'◎', lb:'战场沙盘', bd:'地块/前线'},
+    ]],
+    ['运营管理', [
+      {v:'dashboard',  ic:'▤', lb:'数据看板', bd:'武勋/预警'},
+      {v:'tasks',      ic:'✎', lb:'同盟任务', bd:'派发/勾选'},
+      {v:'alliance',   ic:'⚖', lb:'同盟管理', bd:'分组/贡献'},
+      {v:'battlefield',ic:'◉', lb:'战场监控', bd:'实时行军'},
+      {v:'data',       ic:'▣', lb:'数据管理', bd:'导出/清空'},
+      {v:'forum',      ic:'✉', lb:'论坛', bd:'发帖/回复'},
+    ]],
+    ['其他', [
+      {v:'feedback',  ic:'✍', lb:'反馈', bd:'问题/建议'},
+      {v:'subscribe', ic:'★', lb:'会员订阅', bd:'套餐状态'},
+      {v:'capture',   ic:'◉', lb:'数据获取', bd:'开关/统计'},
+      {v:'service',   ic:'⚙', lb:'服务环境', bd:'连通自检'},
+      {v:'search',    ic:'⌕', lb:'搜索', bd:'本地检索'},
+      {v:'settings',  ic:'☷', lb:'设置', bd:'配置/导出'},
+    ]],
+  ];
+  let grid='';
+  tileGroups.forEach(([gname, list])=>{
+    grid += '<div class="hint" style="margin:10px 2px 4px;color:var(--sub)">'+esc(gname)+'</div>';
+    grid += '<div class="grid">';
+    list.forEach(t=>{ grid+='<div class="tile" data-view="'+t.v+'"><span class="ic">'+t.ic+'</span><span class="lb">'+t.lb+'</span><span class="bd">'+esc(t.bd)+'</span></div>'; });
+    grid += '</div>';
+  });
+
+  const unionPower=members.reduce((a,m)=>a+num(m.power),0);
+  const unionWu=members.reduce((a,m)=>a+num(m.contributeWeek),0);
+  const groups=[...new Set(members.map(m=>m.groupName).filter(Boolean))];
+
+  let latest='';
+  battles.slice(0,5).forEach(b=>{
+    const ex=exchangeOf(b, ours);
+    latest += '<div class="trow" data-bid="'+esc(b.battleId)+'">'+
+      '<div class="l"><span class="nm"><span class="atk">'+esc(fmt(b.attackName))+'</span>'+
+      ' <span class="arrow">→</span> <span class="def">'+esc(fmt(b.defendName))+'</span></span></div>'+
+      '<div class="r"><b class="ex '+exClass(ex)+'">'+esc(ex?ex.txt:'—')+'</b></div></div>';
+  });
+
+  $('view').innerHTML =
+    '<button id="capBtn" class="bigbtn '+(run?'stop':'start')+'">'+(run?'■ 停止获取数据':'▶ 开始获取数据')+'</button>'+
+    (crashed?'<div class="card" style="border-color:var(--brand2)"><div class="row"><b>数据获取服务已停止</b></div><div class="meta">服务进程没有心跳，通常是 tun2socks 启动失败或崩溃。<b>游戏网络已自动恢复</b>。点「日志」看上次执行到哪一步。</div></div>':'')+
+    '<div class="stats">'+
+      statCard('战报', battles.length, '场')+
+      statCard('成员', members.length, '人')+
+      statCard('行军', marches.length, '支')+
+    '</div>'+
+    '<div class="subt">同盟概况'+(ours?' · '+esc(ours):'')+'</div>'+
+    (members.length?
+      '<div class="card tight">'+
+        '<div class="kv"><span>名单人数</span><b>'+members.length+' 人</b></div>'+
+        '<div class="kv"><span>势力合计</span><b>'+fmtN(unionPower)+'</b></div>'+
+        '<div class="kv"><span>周武勋合计</span><b>'+fmtN(unionWu)+'</b></div>'+
+        '<div class="kv"><span>分组</span><b>'+esc(groups.length? groups.join('、') : '—')+'</b></div>'+
+      '</div>'
+      : '<div class="card tight"><div class="meta">还没有同盟成员数据。游戏里打开一次「同盟成员」页面就会抓到名单。</div></div>')+
+    '<div class="subt">'+scopeLabel+'战况'+'</div>'+
+    '<div class="stats">'+
+      statCard(scopeLabel+'场次', scope.length, '场')+
+      statCard('胜/负/平', win+'/'+lose+'/'+draw, '')+
+      statCardStat('兵力交换比', tex===null?'—':(tex===Infinity?'∞':tex.toFixed(2)), tex===null?'':(tex>=1.2?'pos':(tex>=0.85?'':'neg'))) +
+    '</div>'+
+    '<div class="card tight"><div class="kv"><span>我方损失</span><b>'+fmtN(ourLost)+'</b></div>'+
+      '<div class="kv"><span>敌方损失</span><b>'+fmtN(enemyLost)+'</b></div>'+
+      '<div class="kv"><span>运算视角</span><b>'+esc(ours||'攻方（未识别我方同盟）')+'</b></div></div>'+
+    '<div class="subt">最新战报</div>'+
+    (latest?'<div class="card tight">'+latest+'</div>':'<div class="empty">开启数据获取后，游戏里打一次就会出现在这里</div>')+
+    '<div class="subt">全部功能</div>'+grid+
+    '<div class="hint">数据获取时游戏流量本地解码，<b>同时</b>存入本机（上面各页可看）并实时上报网页端。'+
+      (portalOk?' 网页端已配置。':' 网页端未配置，只影响上报与网页端入口，不影响本地查看。')+'</div>';
+
+  const btn=$('capBtn');
+  if(btn) btn.onclick=()=>{ if(run){ STZB.stopCapture(); } else { STZB.startCapture(); } setTimeout(()=>setView(S.view),900); };
+  document.querySelectorAll('.tile').forEach(c=>c.onclick=()=>setView(c.dataset.view));
+}
+function statCard(k,v,u){ return '<div class="stat"><div class="k">'+esc(k)+'</div><div class="v">'+esc(fmtN(v))+'<span class="u">'+esc(u||'')+'</span></div></div>'; }
+function statCardStat(k,v,cls){ return '<div class="stat"><div class="k">'+esc(k)+'</div><div class="v '+(cls||'')+'">'+esc(v)+'</div></div>'; }
+
+/* =========================================================================
+   战报查询
+   ========================================================================= */
+function renderBattles(){
+  const our=ourUnion();
+  const all=collectBattles(300);
+  const kw=S.battle.kw.trim();
+  let list=all.filter(b=>{
+    if(S.battle.res!=='' && String(b.result)!==String(S.battle.res)) return false;
+    if(S.battle.ready && !((b.attackHeroInfo||[]).length || (b.defendHeroInfo||[]).length)) return false;
+    if(S.battle.minHp && !(num(b.attackHp)>=10000 && num(b.defendHp)>=10000)) return false;
+    if(kw){
+      const hay=[b.attackName,b.defendName,b.attackUnionName,b.defendUnionName,b.widName,b.resultStr,b.battleId].join(' ');
+      if(hay.indexOf(kw)<0) return false;
+    }
+    return true;
+  });
+
+  let win=0,lose=0,draw=0,ourLost=0,enemyLost=0,noLoss=0;
+  list.forEach(b=>{
+    const r=num(b.result,-1);
+    if(WIN_RESULTS.indexOf(r)>=0) win++; else if([6,7,8,13].indexOf(r)>=0) draw++; else lose++;
+    const ex=exchangeOf(b,our);
+    if(ex){ ourLost+=ex.ourLost; enemyLost+=ex.enemyLost; if(ex.ourLost<=0&&ex.enemyLost>0) noLoss++; }
+  });
+  const tex=ourLost>0?(enemyLost/ourLost):(enemyLost>0?Infinity:null);
+
+  const resOpts=[['','全部结果'],['1','胜利'],['0','失败'],['6','平局'],['2','胜利·占领'],['3','胜利·占城'],['10','胜利·剿灭']];
+  let optHtml=resOpts.map(o=>'<option value="'+o[0]+'"'+(S.battle.res===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('');
+
+  const shown=list.slice(0, S.battle.limit);
+  let body='';
+  if(!list.length){
+    body='<div class="empty">'+ (all.length? '没有符合筛选条件的战报' : '还没有战报数据<br>开启数据获取后，游戏里打一场就会出现在这里') +'</div>';
+  } else {
+    shown.forEach((b,idx)=>{
+      const ex=exchangeOf(b,our);
+      const r=num(b.result,-1);
+      const cls = WIN_RESULTS.indexOf(r)>=0?'win':([6,7,8,13].indexOf(r)>=0?'draw':'lose');
+      const resTxt = b.resultStr || RESULT_TEXT[String(r)] || ('结果'+r);
+      const key = has(b.battleId) ? ('b'+b.battleId) : ('k'+idx);
+      const open = !!S.battle.open[key];
+      body += '<div class="card tight">'+
+        '<div class="bt" data-key="'+esc(key)+'">'+
+          '<div class="l1"><span class="nm atk">'+esc(fmt(b.attackName))+'</span>'+
+            '<span class="arrow">→</span>'+
+            '<span class="nm def">'+esc(fmt(b.defendName))+'</span>'+ badge(resTxt,cls) +'</div>'+
+          '<div class="l2"><span>时间 <b>'+esc(fmt(b.timeStr))+'</b></span>'+
+            '<span>兵力 <b>'+fmtN(b.attackHp)+'</b> / <b>'+fmtN(b.defendHp)+'</b></span>'+
+            '<span class="ex '+exClass(ex)+'">交换比 '+(ex?esc(ex.txt):'—')+'</span></div>'+
+          '<div class="l3"><span>📍'+esc(fmt(b.widName))+((has(b.x)&&!/[（(]/.test(b.widName||''))?' ('+esc(b.x)+','+esc(b.y)+')':'')+'</span>'+
+            (b.isCity?'<span class="badge info">城池</span>':'')+
+            (b.isAi?'<span class="badge">AI</span>':'')+
+            (num(b.firstOccupy)?'<span class="badge gold">首占</span>':'')+
+            '<span>'+(open?'收起详情 ▲':'查看阵容 ▼')+'</span></div>'+
+        '</div>'+
+        (open? battleDetail(b) : '')+
+      '</div>';
+    });
+    if(list.length>S.battle.limit){
+      body+='<button class="more" id="moreBtn">还有 '+(list.length-S.battle.limit)+' 条，点这里多显示 40 条</button>';
+    }
+  }
+
+  $('view').innerHTML =
+    '<div class="card tight">'+
+      '<div class="stats" style="margin:0">'+
+        statCard('场次', list.length, '场')+
+        statCardStat('胜/负/平', win+'/'+lose+'/'+draw, '')+
+        statCardStat('兵力交换比', tex===null?'—':(tex===Infinity?'∞·无损':tex.toFixed(2)), tex===null?'':(tex>=1.2?'pos':(tex>=0.85?'':'neg')))+
+      '</div>'+
+      '<div class="meta">我损 '+fmtN(ourLost)+' · 敌损 '+fmtN(enemyLost)+' · 无损场次 '+noLoss+
+        ' · 视角 '+esc(our||'攻方')+'</div>'+
+    '</div>'+
+    '<div class="card tight">'+
+      '<input id="bKw" placeholder="关键词：玩家 / 同盟 / 地点 / 战报ID" value="'+esc(S.battle.kw)+'" />'+
+      '<div class="row2">'+
+        '<select id="bRes">'+optHtml+'</select>'+
+        '<select id="bReady"><option value="0"'+(S.battle.ready?'':' selected')+'>全部战报</option><option value="1"'+(S.battle.ready?' selected':'')+'>仅有武将明细</option></select>'+
+      '</div>'+
+      '<div class="chips" style="margin:6px 0 0">'+
+        '<span class="chip'+(S.battle.minHp?' on':'')+'" data-t="minHp">双方兵力≥1万</span>'+
+        '<span class="chip" data-t="reset">重置筛选</span>'+
+      '</div>'+
+    '</div>'+
+    body;
+
+  const kwEl=$('bKw');
+  if(kwEl){
+    kwEl.addEventListener('keydown',e=>{ if(e.key==='Enter'){ S.battle.kw=kwEl.value; S.battle.limit=40; renderBattles(); } });
+    kwEl.addEventListener('blur',()=>{ if(kwEl.value!==S.battle.kw){ S.battle.kw=kwEl.value; S.battle.limit=40; renderBattles(); } });
+  }
+  const rEl=$('bRes'); if(rEl) rEl.onchange=()=>{ S.battle.res=rEl.value; S.battle.limit=40; renderBattles(); };
+  const rdEl=$('bReady'); if(rdEl) rdEl.onchange=()=>{ S.battle.ready=rdEl.value==='1'; S.battle.limit=40; renderBattles(); };
+  document.querySelectorAll('.chip[data-t]').forEach(c=>{
+    c.onclick=()=>{
+      if(c.dataset.t==='minHp') S.battle.minHp=!S.battle.minHp;
+      if(c.dataset.t==='reset'){ S.battle={kw:'',res:'',ready:false,minHp:false,limit:40,open:{}}; }
+      renderBattles();
+    };
+  });
+  document.querySelectorAll('.bt').forEach(el=>{
+    el.onclick=()=>{
+      const key=el.dataset.key;
+      if(S.battle.open[key]) delete S.battle.open[key]; else S.battle.open[key]=1;
+      renderBattles();
+    };
+  });
+  const mb=$('moreBtn');
+  if(mb) mb.onclick=()=>{ S.battle.limit+=40; renderBattles(); };
+}
+
+function battleDetail(b){
+  const our=ourUnion();
+  const side=sideOf(b,our);
+  const aHp=num(b.attackHp), aNow=has(b.attackNow)?num(b.attackNow):sumCur(b.attackHeroInfo);
+  const dHp=num(b.defendHp), dNow=has(b.defendNow)?num(b.defendNow):sumCur(b.defendHeroInfo);
+  const aLoss = aHp>0?Math.max(0,Math.round((1-aNow/aHp)*100)):0;
+  const dLoss = dHp>0?Math.max(0,Math.round((1-dNow/dHp)*100)):0;
+  const ah=b.attackHeroInfo||[], dh=b.defendHeroInfo||[];
+
+  function sideCard(tag,name,union,hp,now,loss,color,merit,mark){
+    return '<div class="side">'+
+      '<div class="hd"><span class="tg '+(color==='a'?'a':'d')+'">'+esc(tag)+'</span>'+
+        '<span>'+esc(fmt(name))+'</span>'+(mark?'<span class="badge gold">我方</span>':'')+
+        (has(merit)?'<span class="badge gold" style="margin-left:auto">武勋 '+fmtN(merit)+'</span>':'')+'</div>'+
+      '<div class="ln"><span>'+esc(fmt(union))+'</span></div>'+
+      '<div class="ln"><span>兵力 <b>'+fmtN(hp)+'</b> → <b>'+fmtN(now)+'</b></span><span>损失 <b>'+loss+'%</b></span></div>'+
+      '<div class="hbar"><i style="width:'+Math.max(0,Math.min(100,100-loss))+'%;background:'+(color==='a'?'var(--atk)':'var(--def)')+'"></i></div>'+
+    '</div>';
+  }
+
+  let html='<div class="detail">';
+  html+=sideCard('攻方',b.attackName,b.attackUnionName,aHp,aNow,aLoss,'a',b.attackMerit,side==='attack');
+  html+=sideCard('守方',b.defendName,b.defendUnionName,dHp,dNow,dLoss,'d',b.defendMerit,side==='defend');
+
+  html+='<div class="subt" style="margin-top:8px">阵容明细</div>';
+  if(!ah.length && !dh.length){
+    html+='<div class="empty" style="padding:14px">这条战报没有武将明细。<br>开启「详细战报」后抓到的战报才有；<br>旧数据需要重新在游戏里打开一次战报列表。</div>';
+  } else {
+    if(ah.length){
+      html+='<div class="meta" style="color:var(--atk);font-weight:600;margin:2px 0 4px">攻方阵容</div>';
+      ah.forEach(h=>html+=heroRow(h,'a'));
+    }
+    if(dh.length){
+      html+='<div class="meta" style="color:var(--def);font-weight:600;margin:8px 0 4px">守方阵容</div>';
+      dh.forEach(h=>html+=heroRow(h,'d'));
+    }
+  }
+  const extra=b.battleExtra||{};
+  const exKeys=[['fightType','战斗类型'],['resType','资源类型'],['cityType','城池类型'],['weather','天气'],['nightMode','夜战']];
+  let exHtml='';
+  exKeys.forEach(k=>{ if(has(extra[k[0]])) exHtml+='<div class="kv"><span>'+k[1]+'</span><b>'+esc(extra[k[0]])+'</b></div>'; });
+  if(has(b.mvpSvpPos)) exHtml+='<div class="kv"><span>MVP/SVP 位置</span><b>'+esc(b.mvpSvpPos)+'</b></div>';
+  if(has(b.attackBaseHeroId)||has(b.defendBaseHeroId)){
+    exHtml+='<div class="kv"><span>守军基础等级</span><b>'+esc(fmt(b.attackBaseLevel))+' / '+esc(fmt(b.defendBaseLevel))+'</b></div>';
+  }
+  if(exHtml) html+='<div class="subt">其他字段</div>'+exHtml;
+  html+='<div class="kv" style="margin-top:6px"><span>战报ID</span><b>'+esc(fmt(b.battleId))+'</b></div>';
+  html+='</div>';
+  return html;
+}
+
+function heroRow(h, cls, isMvp){
+  const pos=(h.posName||'').replace(/\|/g,'·');
+  const name=(h.name||('#'+(h.id||'?'))).replace(/\|/g,'·');
+  const skills=[];
+  for(let i=1;i<=3;i++){
+    const nm=h['skill'+i+'Name'], lv=h['skill'+i+'Lv'];
+    if(nm) skills.push(nm.split('|')[0]+(lv?('·'+lv):''));
+  }
+  const gear = h.gearName? (h.gearName.split('|')[0]+'+'+(h.gearLevel||0)+(h.attrName?('·'+h.attrName):'')) : '';
+  const troop = h.troopName? h.troopName : '';
+  const so = fmtN(h.curSoldier)+'/'+fmtN(h.fullSoldier);
+  let s='<div class="hrow '+cls+'">';
+  s+='<span class="p">'+esc(pos)+'</span>';
+  s+='<span class="n">'+esc(name)+'</span>';
+  if(isMvp) s+='<span class="badge gold">MVP</span>';
+  s+='<span class="lv">Lv'+esc(fmt(h.level))+'</span>';
+  if(troop) s+='<span class="tags" style="margin:0"><span class="tag b">'+esc(troop)+'</span></span>';
+  s+='<span class="so">兵 '+esc(so)+'</span>';
+  if(skills.length) s+='<span class="sk">'+esc(skills.join(' / '))+'</span>';
+  if(gear) s+='<span class="gr">'+esc(gear)+'</span>';
+  s+='</div>';
+  return s;
+}
+
+/* =========================================================================
+   攻城战报 / AI 战报
+   ========================================================================= */
+function renderWar(){
+  const cities=collectCities();
+  const ai=collectAi();
+  const names=Array.from(cities.keys()).sort();
+  const aiDays=Array.from(ai.keys()).sort().reverse();
+  const tabs = names.length + aiDays.length;
+
+  let html='';
+  if(!tabs){
+    html='<div class="empty">还没有攻城/AI 战报<br>开启数据获取后，游戏里打开一次「战报」列表即可</div>';
+  } else {
+    const isAi = S.war.mode==='ai';
+    if(!isAi && !names.includes(S.war.city)) S.war.city = names[0]||'';
+    if(isAi && !aiDays.includes(S.war.city)) S.war.city = aiDays[0]||'';
+
+    if(!isAi){
+      html+='<div class="chips">'+names.map(n=>'<span class="chip'+(n===S.war.city?' on':'')+'" data-city="'+esc(n)+'">'+esc(n)+'</span>').join('')+'</div>';
+    } else {
+      html+='<div class="chips">'+aiDays.map(n=>'<span class="chip'+(n===S.war.city?' on':'')+'" data-city="'+esc(n)+'">'+esc(n)+'</span>').join('')+'</div>';
+    }
+
+    let rows=[];
+    if(!isAi){
+      rows=(cities.get(S.war.city)||[]).map(r=>({
+        group:r.groupName||'', name:r.attackName||'', power:r.slz,
+        sum:num(r.sumNum), gj:num(r.gjNum), cq:num(r.cqNum),
+      }));
+      rows.sort((a,b)=>b.sum-a.sum);
+    } else {
+      rows=(ai.get(S.war.city)||[]).map(r=>({
+        group:r.groupName||'', name:r.name||'', union:r.unionName||'',
+        sum:num(r.sumNum), gj:num(r.jgNum), cq:num(r.gsNum),
+      }));
+      rows.sort((a,b)=>b.sum-a.sum);
+    }
+
+    const mn=S.war.min===''?-1:num(S.war.min), mx=S.war.max===''?1e9:num(S.war.max);
+    const filtered=rows.filter(r=>r.sum>=mn && r.sum<=mx);
+
+    const totalOut=filtered.reduce((a,r)=>a+r.gj,0);
+    const totalDem=filtered.reduce((a,r)=>a+r.cq,0);
+
+    html+='<div class="card tight">'+
+      '<div class="row2">'+
+        '<input id="wMin" placeholder="最小总数量" value="'+esc(S.war.min)+'" />'+
+        '<input id="wMax" placeholder="最大总数量" value="'+esc(S.war.max)+'" />'+
+      '</div>'+
+      '<div class="stats" style="margin:8px 0 0">'+
+        statCard('参战人数', filtered.length, '人')+
+        statCard(isAi?'攻击次数':'输出数量', totalOut, '')+
+        statCard(isAi?'防御次数':'拆迁数量', totalDem, '')+
+      '</div></div>';
+
+    if(!filtered.length){
+      html+='<div class="empty">('+esc(S.war.city)+') 没有成员上榜，或都被数量筛选过滤掉了</div>';
+    } else {
+      html+='<div class="card tight">';
+      filtered.forEach((r,i)=>{
+        html+='<div class="trow">'+
+          '<div class="l"><span class="sub2" style="min-width:16px">'+(i+1)+'</span>'+
+            '<span class="nm">'+esc(r.name)+'</span>'+
+            (r.group?'<span class="tag">'+esc(r.group)+'</span>':'')+
+            (isAi&&r.union?'<span class="sub2">'+esc(r.union)+'</span>':'')+
+          '</div>'+
+          '<div class="r">'+
+            (isAi?'':'<span>势力 <b>'+fmtN(r.power)+'</b></span>')+
+            '<span>'+(isAi?'攻':'输出')+' <b>'+r.gj+'</b></span>'+
+            '<span>'+(isAi?'防':'拆迁')+' <b>'+r.cq+'</b></span>'+
+            '<span>总 <b>'+r.sum+'</b></span>'+
+          '</div></div>';
+      });
+      html+='</div>';
+    }
+  }
+
+  $('view').innerHTML =
+    '<div class="subtabs">'+
+      '<button data-mode="city" class="'+(S.war.mode!=='ai'?'active':'')+'">城池攻城</button>'+
+      '<button data-mode="ai" class="'+(S.war.mode==='ai'?'active':'')+'">AI 战报</button>'+
+    '</div>'+ html;
+
+  document.querySelectorAll('.subtabs button').forEach(b=>b.onclick=()=>{
+    S.war.mode=b.dataset.mode; S.war.city=''; renderWar();
+  });
+  document.querySelectorAll('.chip[data-city]').forEach(c=>c.onclick=()=>{ S.war.city=c.dataset.city; renderWar(); });
+  const mn=$('wMin'), mx=$('wMax');
+  if(mn) mn.addEventListener('blur',()=>{ S.war.min=mn.value.trim(); renderWar(); });
+  if(mx) mx.addEventListener('blur',()=>{ S.war.max=mx.value.trim(); renderWar(); });
+}
+
+/* =========================================================================
+   考勤统计
+   ========================================================================= */
+function renderAttend(){
+  const battles=collectBattles(300);
+  const events=collectAttendance(battles);
+  const members=collectMembers();
+  const groupOf={};
+  members.forEach(m=>{ groupOf[m.name]=m.groupName||''; });
+
+  const places=[...new Set(events.map(e=>e.place).filter(Boolean))].sort();
+
+  let list=events.filter(e=>{
+    if(S.attend.place && e.place!==S.attend.place) return false;
+    if(S.attend.group && (groupOf[e.attackName]||'')!==S.attend.group) return false;
+    return true;
+  });
+
+  const per={};
+  list.forEach(e=>{
+    const k=e.attackName;
+    if(!per[k]) per[k]={name:k, group:groupOf[k]||e.groupName||'', main:0, demolish:0, wins:0, kills:0, last:'', cities:{}};
+    const p=per[k];
+    if(e.kind==='main') p.main++; else p.demolish++;
+    if(e.win) p.wins++;
+    p.kills += num(e.kills);
+    if(!p.last || String(e.timeStr||'')>p.last) p.last=e.timeStr||'';
+    if(e.place) p.cities[e.place]=1;
+  });
+  const rows=Object.values(per);
+  rows.forEach(r=>{ r.total=r.main+r.demolish; r.cityCount=Object.keys(r.cities).length; });
+  rows.sort((a,b)=>b.total-a.total);
+
+  const rosterCount = members.length || rows.length;
+  const present = rows.length;
+  const absent = Math.max(0, rosterCount-present);
+  const mainTotal = rows.reduce((a,r)=>a+r.main,0);
+  const demoTotal = rows.reduce((a,r)=>a+r.demolish,0);
+
+  const groups=[...new Set(members.map(m=>m.groupName).filter(Boolean))].sort();
+
+  let body='';
+  if(!rows.length){
+    body='<div class="empty">还没有攻城考勤<br>打开一次「同盟战报→攻城」里带城池的战斗就会记账</div>';
+  } else {
+    body+='<div class="card tight">';
+    rows.forEach(r=>{
+      body+='<div class="trow">'+
+        '<div class="l"><span class="nm">'+esc(r.name)+'</span>'+
+          (r.group?'<span class="tag">'+esc(r.group)+'</span>':'')+'</div>'+
+        '<div class="r">'+
+          '<span>主力 <b>'+r.main+'</b></span>'+
+          '<span>拆迁 <b>'+r.demolish+'</b></span>'+
+          '<span>合计 <b>'+r.total+'</b></span>'+
+          '<span>胜 <b>'+r.wins+'</b></span>'+
+          '<span>灭敌 <b>'+fmtN(r.kills)+'</b></span>'+
+        '</div></div>'+
+        '<div class="sub2" style="padding:0 0 5px 2px">最近参战 '+esc(fmt(r.last))+' · 涉及目标 '+r.cityCount+' 个</div>';
+    });
+    body+='</div>';
+  }
+
+  const outsiders=rows.filter(r=>!members.length || !members.some(m=>m.name===r.name));
+  let outHtml='';
+  if(members.length && outsiders.length){
+    outHtml+='<div class="subt">非名单参战</div><div class="card tight">';
+    outsiders.forEach(r=>{
+      outHtml+='<div class="trow"><div class="l"><span class="nm">'+esc(r.name)+'</span></div>'+
+        '<div class="r"><span>主力 <b>'+r.main+'</b></span><span>胜 <b>'+r.wins+'</b></span>'+
+        '<span>灭敌 <b>'+fmtN(r.kills)+'</b></span></div></div>';
+    });
+    outHtml+='</div>';
+  }
+
+  $('view').innerHTML =
+    '<div class="stats">'+
+      statCard('名单人数', rosterCount, '人')+
+      statCard('出勤', present, '人')+
+      statCard('缺席', absent, '人')+
+      statCard('主力次数', mainTotal, '')+
+      statCard('拆迁次数', demoTotal, '')+
+      statCard('战报总数', list.length, '条')+
+    '</div>'+
+    '<div class="chips">'+
+      '<span class="chip'+(S.attend.place===''?' on':'')+'" data-p="">全部目标</span>'+
+      places.map(p=>'<span class="chip'+(S.attend.place===p?' on':'')+'" data-p="'+esc(p)+'">'+esc(p)+'</span>').join('')+
+    '</div>'+
+    (groups.length?'<div class="chips">'+
+      '<span class="chip'+(S.attend.group===''?' on':'')+'" data-g="">全部分组</span>'+
+      groups.map(g=>'<span class="chip'+(S.attend.group===g?' on':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</span>').join('')+
+    '</div>':'')+
+    '<div class="hint">判据：守方带「精兵」记拆迁，带「守军/守城/城池」记主力，其余按守军兵力 ≥1.3 万记主力。胜=攻城胜利。</div>'+
+    body + outHtml;
+
+  document.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{ S.attend.place=c.dataset.p; renderAttend(); });
+  document.querySelectorAll('.chip[data-g]').forEach(c=>c.onclick=()=>{ S.attend.group=c.dataset.g; renderAttend(); });
+}
+
+/* =========================================================================
+   同盟成员
+   ========================================================================= */
+function renderMembers(){
+  const members=collectMembers();
+  const tab=S.member.tab;
+
+  const subTabs='<div class="subtabs">'+
+    [['list','名单'],['rank','排行榜'],['call','阵营叫阵']].map(t=>
+      '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'active':'')+'">'+t[1]+'</button>').join('')+
+  '</div>';
+
+  if(tab==='rank'){
+    const rows=[];
+    rowsOf('leaderboard',10).forEach(msg=>{
+      (msg.data||[]).forEach(r=>{ if(r && !rows.some(x=>x.number===r.number&&x.name===r.name)) rows.push(r); });
+    });
+    rows.sort((a,b)=>num(a.number)-num(b.number));
+    $('view').innerHTML = subTabs + (rows.length?
+      '<div class="card tight">'+rows.map(r=>
+        '<div class="trow"><div class="l"><span class="sub2" style="min-width:28px">#'+esc(r.number)+'</span>'+
+        '<span class="nm">'+esc(fmt(r.name))+'</span>'+
+        (r.groupName?'<span class="tag">'+esc(r.groupName)+'</span>':'')+'</div>'+
+        '<div class="r"><span>'+esc(fmt(r.regionName))+'</span><span>势力 <b>'+fmtN(r.power)+'</b></span></div></div>'
+      ).join('')+'</div>'
+      : '<div class="empty">还没有排行榜数据<br>游戏里打开一次「排行榜」即可</div>');
+    document.querySelectorAll('.subtabs button').forEach(b=>b.onclick=()=>{ S.member.tab=b.dataset.tab; renderMembers(); });
+    return;
+  }
+  if(tab==='call'){
+    const rows=[];
+    rowsOf('battleChallenge',10).forEach(msg=>{
+      (msg.data||[]).forEach(c=>{ if(c&&c.content) rows.push(c); });
+    });
+    $('view').innerHTML = subTabs + (rows.length?
+      '<div class="card tight">'+rows.map(c=>
+        '<div style="padding:6px 0;border-bottom:1px dashed var(--line)">'+
+        '<div class="row"><b>'+esc(fmt(c.allianceName))+'</b>'+badge(c.timeStr,'')+'</div>'+
+        '<div class="meta">'+esc(c.content)+'</div></div>'
+      ).join('')+'</div>'
+      : '<div class="empty">还没有阵营叫阵数据<br>打开一次「阵营聊天」即可</div>');
+    document.querySelectorAll('.subtabs button').forEach(b=>b.onclick=()=>{ S.member.tab=b.dataset.tab; renderMembers(); });
+    return;
+  }
+
+  const groups=[...new Set(members.map(m=>m.groupName).filter(Boolean))].sort();
+  const kw=S.member.kw.trim();
+  let list=members.filter(m=>{
+    if(S.member.group && (m.groupName||'')!==S.member.group) return false;
+    if(kw && String(m.name||'').indexOf(kw)<0) return false;
+    return true;
+  });
+  list=list.slice().sort((a,b)=>num(b.power)-num(a.power));
+
+  const totalPower=members.reduce((a,m)=>a+num(m.power),0);
+  const totalWu=members.reduce((a,m)=>a+num(m.contributeWeek),0);
+  const zero=members.filter(m=>num(m.contributeWeek)<=0).length;
+
+  let body='';
+  if(!members.length){
+    body='<div class="empty">还没有同盟成员名单<br>游戏里打开一次「同盟成员」页面就会抓到</div>';
+  } else {
+    body+='<div class="card tight">';
+    list.forEach(m=>{
+      body+='<div class="trow">'+
+        '<div class="l"><span class="nm">'+esc(m.name)+'</span>'+
+          (m.groupName?'<span class="tag">'+esc(m.groupName)+'</span>':'')+'</div>'+
+        '<div class="r">'+
+          '<span>势力 <b>'+fmtN(m.power)+'</b></span>'+
+          '<span>周武勋 <b>'+fmtN(m.contributeWeek)+'</b></span>'+
+          '<span>累计 <b>'+fmtN(m.wu)+'</b></span>'+
+        '</div></div>'+
+        '<div class="sub2" style="padding:0 0 5px 2px">入盟 '+esc(fmt(m.joinTimeStr))+' · ID '+esc(fmt(m.roleId))+'</div>';
+    });
+    body+='</div>';
+  }
+
+  $('view').innerHTML = subTabs +
+    '<div class="stats">'+
+      statCard('名单人数', members.length, '人')+
+      statCard('势力合计', totalPower, '')+
+      statCard('周武勋', totalWu, '')+
+    '</div>'+
+    (zero?'<div class="hint" style="color:var(--brand2)">周武勋为 0 的成员：'+zero+' 人</div>':'')+
+    '<input id="mKw" placeholder="搜索成员名" value="'+esc(S.member.kw)+'" />'+
+    (groups.length?'<div class="chips">'+
+      '<span class="chip'+(S.member.group===''?' on':'')+'" data-g="">全部分组</span>'+
+      groups.map(g=>'<span class="chip'+(S.member.group===g?' on':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</span>').join('')+
+    '</div>':'')+
+    body;
+
+  const kwEl=$('mKw');
+  if(kwEl) kwEl.addEventListener('blur',()=>{ S.member.kw=kwEl.value; renderMembers(); });
+  document.querySelectorAll('.chip[data-g]').forEach(c=>c.onclick=()=>{ S.member.group=c.dataset.g; renderMembers(); });
+  document.querySelectorAll('.subtabs button').forEach(b=>b.onclick=()=>{ S.member.tab=b.dataset.tab; renderMembers(); });
+}
+
+/* =========================================================================
+   行军（战场监控）
+   ========================================================================= */
+function fmtRemain(sec){
+  if(sec===null||sec===undefined) return '—';
+  let s=Math.max(0, Math.round(sec));
+  const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), ss=s%60;
+  const pad=n=>String(n).padStart(2,'0');
+  return h? (h+':'+pad(m)+':'+pad(ss)) : (pad(m)+':'+pad(ss));
+}
+function renderMarch(){
+  const all=collectMarches();
+  let list=all.filter(t=>{
+    if(S.march.state && t.state!==S.march.state) return false;
+    if(S.march.only && t.status==='arrived') return false;
+    return true;
+  });
+  list.sort((a,b)=>num(b.arriveAt)-num(a.arriveAt));
+
+  const cnt={march:0,transfer:0,retreat:0,garrison:0};
+  all.forEach(t=>{ if(cnt[t.state]!==undefined) cnt[t.state]++; });
+  const arrived=all.filter(t=>t.status==='arrived').length;
+  const withHeroes=all.filter(t=>(t.heroes||[]).length>0).length;
+  const speeds=all.map(t=>num(t.panelSpeed)).filter(v=>v>0).sort((a,b)=>a-b);
+  const med=speeds.length? speeds[Math.floor(speeds.length/2)] : null;
+  const now=Date.now()/1000;
+
+  let body='';
+  if(!list.length){
+    body='<div class="empty">'+(all.length?'没有符合筛选的队伍':'还没有行军数据')+
+      '<br>5028 行军广播只在游戏里有人调兵时才会推送'+
+      '<br>打开一次同盟/世界地图、或用一次「出征」就能看到</div>';
+  } else {
+    list.forEach(t=>{
+      const remain = has(t.remainSec)? num(t.remainSec) : (has(t.arriveAt)? Math.max(0,num(t.arriveAt)-now) : null);
+      const pct = has(t.progress)? Math.round(num(t.progress)*100) : null;
+      const heroes=(t.heroes||[]).slice().sort((a,b)=>(POS_ORDER[a.position]===undefined?9:POS_ORDER[a.position])-(POS_ORDER[b.position]===undefined?9:POS_ORDER[b.position]));
+      const heroTxt=heroes.map(h=>((h.position||'')+' '+(h.name||('#'+h.id))+(h.level?(' Lv'+h.level):''))).join('　');
+      const marks=[];
+      if(num(t.stateMul)>1) marks.push('调动×'+num(t.stateMul));
+      if(num(t.boostMul)>1) marks.push('加速×'+num(t.boostMul).toFixed(2));
+      if(num(t.nightMul)>0 && num(t.nightMul)<1) marks.push('夜间×'+num(t.nightMul).toFixed(1));
+      const sp = has(t.panelSpeed)? num(t.panelSpeed).toFixed(1)+' 格/时' : (has(t.speedHour)? num(t.speedHour).toFixed(1)+' 格/时(实测)' : '—');
+
+      body+='<div class="card tight">'+
+        '<div class="row"><b>'+esc(fmt(t.player))+'</b>'+
+          (t.alliance?'<span class="sub2">'+esc(t.alliance)+'</span>':'')+
+          badge(STATE_TEXT[t.state]||t.state||'—','info')+
+          badge(STATUS_TEXT[t.status]||t.status||'未知', t.status==='arrived'?'draw':'')+
+          '<span style="margin-left:auto;font-size:12px;font-weight:700">'+esc(fmtRemain(remain))+(pct!==null?(' '+pct+'%'):'')+'</span>'+
+        '</div>'+
+        '<div class="meta">'+esc(fmt(t.fromCoord))+' <span class="arrow">→</span> '+esc(fmt(t.toCoord))+
+          (t.anchorCoord&&t.anchorCoord!==t.fromCoord?('　锚点 '+esc(t.anchorCoord)):'')+'</div>'+
+        (pct!==null?'<div class="prog"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>':'')+
+        '<div class="meta">距离 '+esc(fmt(t.gameGrid!==null&&t.gameGrid!==undefined?t.gameGrid:t.distanceGrid))+' 格　速度 '+esc(sp)+'</div>'+
+        (heroTxt?'<div class="meta">阵容 '+esc(heroTxt)+'</div>':'<div class="meta">阵容 等待匹配</div>')+
+        ((marks.length||t.stateReason)?'<div class="tags">'+
+          marks.map(m=>'<span class="tag v">'+esc(m)+'</span>').join('')+
+          (t.stateReason?'<span class="tag">'+esc(t.stateReason)+'</span>':'')+
+          (t.lowConfidence?'<span class="tag g">速度待定</span>':'')+
+        '</div>':'')+
+        '<div class="sub2" style="margin-top:4px">ID '+esc(fmt(t.marchId||t.id))+'</div>'+
+      '</div>';
+    });
+  }
+
+  $('view').innerHTML =
+    '<div class="stats">'+
+      statCard('实时队伍', all.length, '支')+
+      statCardStat('出征/调动', cnt.march+' / '+cnt.transfer, '')+
+      statCardStat('撤退/驻守', cnt.retreat+' / '+cnt.garrison, '')+
+      statCardStat('面板均速', med===null?'—':med.toFixed(1), '')+
+      statCard('已识别阵容', withHeroes, '支')+
+      statCard('已到达', arrived, '支')+
+    '</div>'+
+    '<div class="hint">速度是折算后的面板速度（可直接横向比）：调动 ×3、政令加速 ×1.43、夜间 ×0.5。</div>'+
+    '<div class="chips">'+
+      '<span class="chip'+(S.march.state===''?' on':'')+'" data-s="">全部类型</span>'+
+      '<span class="chip'+(S.march.state==='march'?' on':'')+'" data-s="march">出征</span>'+
+      '<span class="chip'+(S.march.state==='transfer'?' on':'')+'" data-s="transfer">调动</span>'+
+      '<span class="chip'+(S.march.state==='retreat'?' on':'')+'" data-s="retreat">撤退</span>'+
+      '<span class="chip'+(S.march.state==='garrison'?' on':'')+'" data-s="garrison">驻守</span>'+
+      '<span class="chip'+(S.march.only?' on':'')+'" data-s="__only">只看未到达</span>'+
+    '</div>'+
+    body;
+
+  document.querySelectorAll('.chip[data-s]').forEach(c=>c.onclick=()=>{
+    const s=c.dataset.s;
+    if(s==='__only') S.march.only=!S.march.only; else S.march.state=s;
+    renderMarch();
+  });
+}
+
+/* =========================================================================
+   拍卖行宝物
+   ========================================================================= */
+function renderBaowu(){
+  const all=collectBaowu();
+  const tabs=[...new Set(all.map(b=>b.tab).filter(Boolean))];
+  let list=all.filter(b=>!S.baowu.tab || b.tab===S.baowu.tab);
+  list=list.slice().sort((a,b)=>num(a.price)-num(b.price));
+
+  let body='';
+  if(!list.length){
+    body='<div class="empty">还没有拍卖行数据<br>游戏里打开一次「拍卖行」即可</div>';
+  } else {
+    body='<div class="card tight">';
+    list.forEach(b=>{
+      body+='<div class="trow">'+
+        '<div class="l"><span class="nm">'+esc(b.name||('宝物#'+b.code))+'</span>'+
+          (b.attr?'<span class="tag b">'+esc(b.attr)+'</span>':'')+
+          (b.gongShi?'<span class="tag g">公示中</span>':'')+'</div>'+
+        '<div class="r"><span><b>'+fmtN(b.price)+'</b> 玉</span><span>关注 '+num(b.followers)+'</span></div>'+
+      '</div>'+
+      '<div class="sub2" style="padding:0 0 5px 2px">'+esc(fmt(b.timeStr))+' · 编号 '+esc(fmt(b.code))+' · 属性码 '+esc(fmt(b.codeCode))+'</div>';
+    });
+    body+='</div>';
+  }
+
+  $('view').innerHTML =
+    '<div class="chips">'+
+      '<span class="chip'+(S.baowu.tab===''?' on':'')+'" data-b="">全部('+all.length+')</span>'+
+      tabs.map(t=>{
+        const n=all.filter(x=>x.tab===t).length;
+        return '<span class="chip'+(S.baowu.tab===t?' on':'')+'" data-b="'+esc(t)+'">'+esc(t)+'('+n+')</span>';
+      }).join('')+
+    '</div>'+
+    '<div class="hint">按价格升序。数据来自拍卖行在售列表（同宝物同属性只保留最新且更便宜的一条）。</div>'+
+    body;
+
+  document.querySelectorAll('.chip[data-b]').forEach(c=>c.onclick=()=>{ S.baowu.tab=c.dataset.b; renderBaowu(); });
+}
+
+/* =========================================================================
+   全部消息 / 搜索 / 日志 / 设置
+   ========================================================================= */
+function renderAll(){
+  let list=[];
+  try{ list=JSON.parse(STZB.getAll(150,0))||[]; }catch(e){}
+  if(!list.length){ $('view').innerHTML='<div class="empty">还没有任何数据</div>'; return; }
+  let html='';
+  list.forEach(m=>{
+    let msg; try{ msg=JSON.parse(m.raw); }catch(e){ return; }
+    const t=msg.type||'unknown';
+    const n = Array.isArray(msg.data)? msg.data.length : (msg.data?1:0);
+    html+='<div class="card tight"><div class="row"><span class="badge info">'+esc(TYPE_LABEL[t]||t)+'</span>'+
+      '<span class="sub2">'+esc(new Date(num(m.ts)).toLocaleString('zh-CN'))+'</span>'+
+      '<span class="sub2" style="margin-left:auto">'+n+' 条</span></div>'+
+      '<div class="meta">'+esc(msg.cityName||msg.tab||previewOf(msg))+'</div></div>';
+  });
+  $('view').innerHTML='<div class="hint">最近 150 条解码消息（按时间倒序）。要看具体内容请到对应页面。</div>'+html;
+}
+function previewOf(msg){
+  const d=msg.data;
+  if(Array.isArray(d)&&d.length){
+    const x=d[0]||{};
+    const name=x.attackName||x.name||x.player||x.roleName||x.attackName||'';
+    return name? String(name): '数组 '+d.length+' 项';
+  }
+  if(d&&typeof d==='object') return d.roleName||d.name||'';
+  return '';
+}
+
+function renderSearch(){
+  $('view').innerHTML=
+    '<input id="q" placeholder="搜索名字 / 同盟 / 地点 / 战报ID…" />'+
+    '<button id="go" class="bigbtn start">搜索本地数据</button>'+
+    '<div id="rlist"></div>';
+  $('go').onclick=doSearch;
+  $('q').addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+}
+function doSearch(){
+  const q=$('q').value.trim();
+  if(!q){ toast('请输入关键词'); return; }
+  let arr=[]; try{ arr=JSON.parse(STZB.search(q,200))||[]; }catch(e){}
+  if(!arr.length){ $('rlist').innerHTML='<div class="empty">没有匹配「'+esc(q)+'」的数据</div>'; return; }
+  const counts={};
+  let html='';
+  arr.forEach(m=>{
+    let msg; try{ msg=JSON.parse(m.raw); }catch(e){ return; }
+    const t=msg.type||'unknown';
+    counts[t]=(counts[t]||0)+1;
+    html+='<div class="card tight"><div class="row"><span class="badge info">'+esc(TYPE_LABEL[t]||t)+'</span>'+
+      '<b style="font-size:12.5px">'+esc(previewOf(msg)||'—')+'</b></div>'+
+      '<div class="meta">'+esc(msg.cityName||msg.tab||'')+'</div></div>';
+  });
+  const sum=Object.keys(counts).map(k=>esc(TYPE_LABEL[k]||k)+' '+(counts[k])).join(' · ');
+  $('rlist').innerHTML='<div class="hint">命中 '+arr.length+' 条：'+sum+'</div>'+html;
+}
+
+function renderLogs(){
+  let arr=[]; try{ arr=JSON.parse(STZB.getLogs(250))||[]; }catch(e){}
+  const body = arr.length
+    ? arr.slice().reverse().map(s=>'<div class="logline">'+esc(s)+'</div>').join('')
+    : '<div class="empty">暂无日志<br>点「开始获取数据」后这里会显示启动与拦截情况</div>';
+  $('view').innerHTML=
+    '<div class="subt">运行日志（最新在上）</div>'+
+    '<button id="logRefresh" class="bigbtn ghost" style="padding:9px;font-size:13px">刷新日志</button>'+
+    '<div class="logbox" id="logbox">'+body+'</div>';
+  const b=$('logRefresh'); if(b) b.onclick=renderLogs;
+}
+
+function renderSettings(){
+  const st=statusOf();
+  const ours=ourUnion();
+  let counts={}; try{ counts=statsMap(); }catch(e){}
+  const cntHtml=Object.keys(counts).map(k=>
+    '<div class="kv"><span>'+esc(TYPE_LABEL[k]||k)+'</span><b>'+counts[k]+'</b></div>').join('') || '<div class="meta">暂无</div>';
+
+  $('view').innerHTML=
+    '<div class="subt">本机数据</div>'+
+    '<div class="hint">战报、成员、行军、推演全在本机跑，不依赖任何服务器。下面是这台手机上那份数据库。</div>'+
+    '<button id="expDb" class="bigbtn ghost">导出数据库文件（data.sqlite）</button>'+
+    '<button id="impDb" class="bigbtn ghost">导入电脑端的 data.sqlite</button>'+
+    '<div class="hint">换手机、或者电脑端攒了更多数据时用导入：选电脑上 <b>网站主体和数据获取解析工具/server/data.sqlite</b>，覆盖本机库后自动重启。</div>'+
+
+    '<div class="subt">电脑端同步（可选，不填也能用）</div>'+
+    '<div class="hint">只有在「手机数据获取、电脑上看」时才需要填。填了手机抓到的报文会额外上报一份给电脑端。</div>'+
+    '<label>电脑端地址（WebSocket，如 ws://域名:端口）</label>'+
+    '<input id="sUrl" value="'+esc(st.serverUrl||'')+'" />'+
+    '<label>登录令牌 Token</label>'+
+    '<input id="sToken" value="'+esc(st.token||'')+'" />'+
+    '<button id="save" class="bigbtn start">保存配置</button>'+
+    '<div class="hint">不填完全没问题：本地数据获取、战报/考勤/成员、推演、看板都只看本机数据。</div>'+
+
+    '<div class="subt">战报视角</div>'+
+    '<label>我方同盟名（决定兵力交换比按攻方还是守方算）</label>'+
+    '<input id="sUnion" value="'+esc(ours)+'" placeholder="自动识别：'+esc(ours||'未识别')+'" />'+
+    '<button id="saveUnion" class="bigbtn ghost">保存同盟名</button>'+
+    '<div class="hint">自动识别顺序：主公簿里的同盟 → 战报里出现最多的同盟。识别不准时在这里手工填。</div>'+
+
+    '<div class="subt">数据</div>'+
+    '<div class="card tight">'+cntHtml+'</div>'+
+    '<button id="exp" class="bigbtn ghost">导出本地数据为 JSON</button>'+
+    '<button id="openPortal" class="bigbtn ghost">在应用内打开网页端</button>'+
+    '<button id="clear" class="bigbtn stop">清空本地全部数据</button>'+
+    '<div class="hint">「重传」（右上角）可把本机数据重新上报网页端，需要先开始获取数据。</div>'+
+
+    '<div class="subt">已获取的字段</div>'+
+    '<div class="hint">'+
+      '· 野对战报：时间、攻/守方与同盟、结果、双方兵力与剩余兵力、兵力交换比、地点与坐标、城池/首占/AI 标记、双方武勋、MVP/SVP、<b>逐将阵容</b>（位置、武将、等级、兵种、剩余/满编兵力、三个战法及等级、宝物与词条、属性加成）。<br>'+
+      '· 攻城战报：按城市聚合的输出数量、拆迁数量、总数量、势力值、分组。<br>'+
+      '· AI 战报：按天的参战总数、攻击次数、防御次数。<br>'+
+      '· 考勤：主力/拆迁、胜负、灭敌、目标与坐标、分组。<br>'+
+      '· 成员：角色ID、势力、周武勋、累计武勋、分组、入盟时间。<br>'+
+      '· 行军：类型/状态、出发/目标/锚点、剩余时间与进度、距离、面板速度与倍率、阵容。<br>'+
+      '· 玩家：官职、出生、籍贯、人气/风尚、历史战绩、分城、主城坐标。<br>'+
+      '· 宝物：名称、词条、价格、关注数、公示状态、上架时间。'+
+    '</div>';
+
+  $('save').onclick=()=>{ STZB.setConfig($('sUrl').value.trim(),$('sToken').value.trim()); toast('已保存'); };
+  $('expDb').onclick=exportDbFile;
+  $('impDb').onclick=()=>{
+    if(!confirm('导入会覆盖本机现有数据，确定继续？\n建议先导出一份备份。')) return;
+    if(typeof STZB==='undefined' || !STZB.pickDbFile){ toast('当前环境不支持文件选择'); return; }
+    STZB.pickDbFile();
+  };
+  $('saveUnion').onclick=()=>{
+    localStorage.setItem('ourUnion', $('sUnion').value.trim());
+    toast('已保存，交换比将按此同盟视角计算');
+    renderSettings();
+  };
+  $('exp').onclick=()=>{
+    try{ const r=JSON.parse(STZB.exportData()); if(r.ok) toast('已导出 '+r.rows+' 条到 '+r.path); else toast(r.msg||'导出失败'); }
+    catch(e){ toast('导出失败'); }
+  };
+  $('openPortal').onclick=()=>{ try{ const r=JSON.parse(STZB.openPortal()); if(!r.ok) toast(r.msg||'打开失败'); }catch(e){ toast('打开失败'); } };
+  $('clear').onclick=()=>{
+    if(confirm('确定清空本机全部已捕获数据？此操作不可恢复。')){
+      STZB.clearLocal(); toast('已清空'); S.battle.open={}; setView('overview');
+    }
+  };
+}
+
+/* =========================================================================
+   导航（复刻桌面端 desktop-client/client/shell.py 的 NAV 22 项）
+   ========================================================================= */
+const NAV_ITEMS = [
+  ['g','数据查询'],
+  ['overview','概览','◇'],
+  ['member','同盟成员','◈'],
+  ['attend','考勤统计','◷'],
+  ['battle','战报查询','☰'],
+  ['war','攻城战报','⊞'],
+  ['march','行军监控','➤'],
+  ['baowu','拍卖行宝物','◭'],
+  ['g','推演分析'],
+  ['analysis','战报推演','◭','net'],
+  ['sim','战斗推演','⚔','net'],
+  ['compare','英雄对比','⇄','net'],
+  ['codex','武将图鉴','▦','net'],
+  ['teams','队伍查询','⛨','net'],
+  ['sandbox','战场沙盘','◎','net'],
+  ['g','管理运营'],
+  ['dashboard','数据看板','▤','net'],
+  ['tasks','同盟任务','✎','net'],
+  ['alliance','同盟管理','⚖','net'],
+  ['data','数据管理','▣','net'],
+  ['g','其他'],
+  ['forum','论坛','✉','net'],
+  ['feedback','反馈','✍','net'],
+  ['subscribe','会员订阅','★','net'],
+  ['capture','数据获取','◉'],
+  ['battlefield','战场监控','◎','net'],
+  ['service','服务环境','⚙','net'],
+  ['all','全部消息','▤'],
+  ['search','搜索','⌕'],
+  ['logs','运行日志','≣'],
+  ['settings','设置','☷'],
+];
+
+function buildDrawer(){
+  let h='';
+  NAV_ITEMS.forEach(it=>{
+    if(it[0]==='g'){ h+='<div class="dg">'+esc(it[1])+'</div>'; return; }
+    const key=it[0], name=it[1], ic=it[2]||'·', tag=it[3];
+    h+='<div class="di" data-nav="'+key+'"><span class="ic">'+ic+'</span><span>'+esc(name)+'</span>'+
+       (tag==='net'?'<span class="tag net">服务端</span>':'')+'</div>';
+  });
+  $('drawerList').innerHTML=h;
+  document.querySelectorAll('#drawerList .di').forEach(el=>{
+    el.onclick=()=>{ closeDrawer(); setView(el.dataset.nav); };
+  });
+}
+function openDrawer(){ $('drawer').classList.add('show'); $('mask').classList.add('show'); markNav(); }
+function closeDrawer(){ $('drawer').classList.remove('show'); $('mask').classList.remove('show'); }
+function markNav(){
+  document.querySelectorAll('#drawerList .di').forEach(el=>el.classList.toggle('on',el.dataset.nav===S.view));
+  document.querySelectorAll('#nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===S.view));
+}
+
+function setView(v){
+  S.view=v;
+  const main=$('view');
+  if(main) main.scrollTop=0;
+  markNav();
+  if(v==='overview') renderOverview();
+  else if(v==='battle') renderBattles();
+  else if(v==='war') renderWar();
+  else if(v==='attend') renderAttend();
+  else if(v==='member') renderMembers();
+  else if(v==='march') renderMarch();
+  else if(v==='baowu') renderBaowu();
+  else if(v==='all') renderAll();
+  else if(v==='search') renderSearch();
+  else if(v==='logs') renderLogs();
+  else if(v==='settings') renderSettings();
+  else if(typeof renderRemote==='function') renderRemote(v);
+  else $('view').innerHTML='<div class="empty">页面 '+esc(v)+' 尚未加载</div>';
+}
+
+/* 内置服务端（App 自带的 Node 进程）就绪后由原生调用：
+   配置已被自动填好，这里只要把当前页重新渲染一次就能看到数据 */
+window.__onLocalReady = function(){
+  try{ updateStatus(); }catch(e){}
+  try{ setView((S && S.view) || 'overview'); }catch(e){}
+};
+
+/* ================= 已获取数据入库 =================
+   数据获取在 :tun 进程写 capture_msg（done=0），这里（主进程 WebView）取出来，
+   交给 brain.js 里那套和 PC 端完全相同的入库逻辑，处理完标记 done=1。
+   跨进程靠一张 SQLite 表交接，不经过任何网络。 */
+let _draining = false;
+async function drainCaptureQueue(){
+  if(_draining) return;
+  if(typeof STZB==='undefined' || !STZB.pullPending) return;
+  if(typeof window.__localIngest!=='function') return;
+  _draining = true;
+  try{
+    const rows = JSON.parse(STZB.pullPending(200) || '[]');
+    if(!rows.length) return;
+    const doneIds = [];
+    let ok = 0, bad = 0;
+    for(const r of rows){
+      try{
+        const msg = JSON.parse(r.raw);
+        await window.__localIngest(msg);
+        ok++;
+      }catch(e){
+        bad++;
+        if(bad<=3) console.warn('[入库] 单条失败 id='+r.id, e && e.message);
+      }
+      doneIds.push(r.id);   // 失败也标记，原始报文仍在 capture_msg 里可重放，避免卡住队列
+    }
+    try{ STZB.markDone(JSON.stringify(doneIds)); }catch(e){}
+    if(ok) { S.total = (S.total||0) + ok; }
+    if(bad) console.warn('[入库] 本批 '+rows.length+' 条，成功 '+ok+'，失败 '+bad);
+  }catch(e){
+    console.warn('[入库] 队列异常', e && e.message);
+  }finally{
+    _draining = false;
+  }
+}
+setInterval(drainCaptureQueue, 2000);
+setTimeout(drainCaptureQueue, 3000);
+
+/* 本地内核就绪后重渲染一次：首屏是「服务还在启动」的空状态，
+   等 brain.js 把库读起来，再把当前页刷一遍，用户不用手动来回切。 */
+/* 内核就绪后重渲染一次。
+   注意：这段内联脚本比 local/brain.js 先执行（脚本顺序见文件末尾），
+   所以不能直接判断 typeof window.__localReady，只能等它出现。 */
+(function whenLocalReady(){
+  if(typeof window.__localReady === 'function'){ go(); return; }
+  let n = 0;
+  const t = setInterval(function(){
+    n++;
+    if(typeof window.__localReady === 'function'){ clearInterval(t); go(); }
+    else if(n > 200){ clearInterval(t); }   // 20 秒还没有就算了，别一直轮
+  }, 100);
+
+  function go(){
+    window.__localReady().then(function(r){
+      if(!r || !r.ok){ console.warn('[local] 内核启动失败：' + (r && r.error)); return; }
+      try{ updateStatus(); }catch(e){}
+      try{ setView((S && S.view) || 'overview'); }catch(e){}
+      // 内核里已经有历史数据（出厂库 / 导入的电脑端库），预取一次再重绘，
+      // 这样「战报查询 / 考勤 / 成员」这些原生页面不是空的。
+      Promise.resolve()
+        .then(function(){ return hydrateFromKernel(); })
+        .then(function(n){
+          if(!n) return;
+          try{ updateStatus(); }catch(e){}
+          try{ setView((S && S.view) || 'overview'); }catch(e){}
+        })
+        .catch(function(e){ console.warn('[local] 预取失败：' + (e && e.message)); });
+    }).catch(function(e){ console.warn('[local] 内核异常：' + (e && e.message)); });
+  }
+})();
+
+/* ================= 导入 / 导出数据库 =================
+   整库 6.5MB，走 base64 是 8.7MB。原生侧分 256KB 一片推过来，
+   这里先攒齐再一次性交给内核，避免一次性构造超长 JS 字符串。 */
+window.__toast = function(m){ try{ toast(m); }catch(e){} };
+
+let _dbChunks = null;
+window.__dbImportBegin = function(){
+  _dbChunks = [];
+  try{ toast('正在导入数据库…'); }catch(e){}
+};
+window.__dbImportChunk = function(s){
+  if(_dbChunks) _dbChunks.push(s);
+};
+window.__dbImportEnd = function(){
+  const b64 = (_dbChunks || []).join('');
+  _dbChunks = null;
+  if(!b64 || typeof window.__localImportDb !== 'function'){
+    try{ toast('导入失败：内核未就绪'); }catch(e){}
+    return;
+  }
+  let r;
+  try{ r = window.__localImportDb(b64); }catch(e){ r = {ok:false, error:e.message}; }
+  if(!r || !r.ok){
+    try{ toast('导入失败：' + ((r && r.error) || '未知原因')); }catch(e){}
+    return;
+  }
+  try{ toast('导入完成（' + Math.round(r.bytes/1048576*100)/100 + ' MB），正在重启…'); }catch(e){}
+  setTimeout(function(){ location.reload(); }, 1500);
+};
+/* 兼容一次性传整串的调用方式 */
+window.__dbImportB64 = function(b64){
+  window.__dbImportBegin(); window.__dbImportChunk(b64); window.__dbImportEnd();
+};
+
+/** 把整库导出成手机上的一个文件，返回路径 */
+function exportDbFile(){
+  if(typeof window.__localExportDb !== 'function'){ toast('内核未就绪'); return; }
+  const b64 = window.__localExportDb();
+  if(!b64){ toast('导出失败：读不到数据库'); return; }
+  const name = 'stzb-data-' + new Date().toISOString().slice(0,10) + '.sqlite';
+  let path = '';
+  try{ path = STZB.saveFile(b64, name) || ''; }catch(e){ path = ''; }
+  toast(path ? ('已导出到 ' + path) : '导出失败：写入受阻');
+}
+
+let _tick=0;
+function updateStatus(){  const st=statusOf();
+  const pill=$('statusPill');
+  if(st.running){ pill.textContent='● 获取数据中'; pill.className='pill on'; }
+  else if(st.requested){ pill.textContent='⚠ 服务已停止'; pill.className='pill off'; }
+  else { pill.textContent='○ 空闲'; pill.className='pill off'; }
+
+  const total=num(st.total);
+  const changed = total!==S.total;
+  S.total=total;
+  _tick++;
+
+  const ae=document.activeElement;
+  const typing = ae && (ae.tagName==='INPUT'||ae.tagName==='SELECT'||ae.tagName==='TEXTAREA');
+
+  if(S.view==='overview'){ if(changed || _tick%6===0) renderOverview(); return; }
+  if(S.view==='logs'){ const lb=$('logbox'); if(!lb || lb.scrollTop<30) renderLogs(); return; }
+  // 服务端页面不跟随数据获取计数重绘（会打断输入与滚动）
+  if(S.view==='sim'||S.view==='analysis'||S.view==='compare'||S.view==='codex'||
+     S.view==='teams'||S.view==='sandbox'||S.view==='dashboard'||S.view==='tasks'||
+     S.view==='alliance'||S.view==='data'||S.view==='forum'||S.view==='feedback'||
+     S.view==='subscribe'||S.view==='battlefield'||S.view==='service') return;
+  if(!changed || typing) return;
+  // 有新数据才重绘，避免打断阅读
+  if(S.view==='battle') renderBattles();
+  else if(S.view==='war') renderWar();
+  else if(S.view==='attend') renderAttend();
+  else if(S.view==='member') renderMembers();
+  else if(S.view==='march') renderMarch();
+  else if(S.view==='baowu') renderBaowu();
+  else if(S.view==='all') renderAll();
+}
+
+document.querySelectorAll('#nav button[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$('navMore').onclick=openDrawer;
+$('menuBtn').onclick=openDrawer;
+$('mask').onclick=closeDrawer;
+$('drawerClose').onclick=closeDrawer;
+$('resync').onclick=()=>{
+  try{ const r=JSON.parse(STZB.syncNow()); toast(r.ok?'已加入重传队列':(r.msg||'重传失败')); }
+  catch(e){ toast('重传失败'); }
+};
+
+buildDrawer();
+setView('overview');
+setInterval(updateStatus, 2500);
+</script>
+<!-- 本地内核：PC 端 server/ 整套逻辑打包（sql.js + 推演引擎 + 246 条路由），
+     直接跑在这个 WebView 里 —— 没有独立进程、没有端口。必须放在业务脚本之前。 -->
+<script src="local/brain.js"></script>
+<!-- 服务端功能（复刻 PC 端页面）：必须放在主脚本之后，这些文件顶层会用到 S / esc 等 -->
+<script src="js/core.js"></script>
+<script src="js/simpages.js"></script>
+<script src="js/pages.js"></script>
+<script>
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    var de = document.documentElement, b = document.body, m = document.getElementById('view');
+    var wide = [];
+    document.querySelectorAll('*').forEach(function(el){
+      var r = el.getBoundingClientRect();
+      if (r.right > de.clientWidth + 2 && el.children.length < 40) {
+        wide.push(el.tagName + '.' + (el.className||'').toString().slice(0,22) + '@' + Math.round(r.right));
+      }
+    });
+    document.title = 'SW=' + de.scrollWidth + ' CW=' + de.clientWidth + ' BW=' + b.scrollWidth
+      + ' MVW=' + (m ? m.scrollWidth : -1) + ' MCH=' + (m ? m.clientWidth : -1)
+      + ' WIDE=' + wide.slice(0,6).join('|');
+  }, 900);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0f1115"
+    android:fitsSystemWindows="true">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="#20242d">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="网页端 · 完整功能"
+            android:textColor="#e8eaed"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center|end"
+            android:layout_marginEnd="6dp"
+            android:background="@android:color/transparent"
+            android:text="关闭"
+            android:textColor="#d4af37"
+            android:textSize="14sp" />
+    </FrameLayout>
+
+    <WebView
+        android:id="@+id/portal"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</LinearLayout>

@@ -1,0 +1,77 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+apply plugin: 'com.chaquo.python'
+
+android {
+    namespace 'com.stzb.capture'
+    compileSdk 34
+    ndkVersion '25.1.8937393'
+
+    defaultConfig {
+        applicationId 'com.standalone.ops'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0-standalone'
+
+        // 只编 arm64（现代手机均为 64 位；CPython 运行时按 ABI 拉取，arm64 最稳）
+        // 需要 32 位（armeabi-v7a）设备再自行加回
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+    buildFeatures {
+        viewBinding true
+        // 【2026-12-04】强制升级需要把 versionCode / versionName 带进请求头与 WS hello，
+        // AGP 8.x 默认不生成 BuildConfig，这里显式打开。
+        buildConfig true
+    }
+}
+
+// 嵌入式 Python 解释器 + 我们复制进来的纯 Python 解码器
+// Chaquopy 15.x 的配置入口是「项目级」的 chaquopy {} 块，
+// 其下的 defaultConfig {} 才是原来的 python {} 内容（version / buildPython / pip）。
+// Python 源码放在默认的 src/main/python，无需额外 sourceSets。
+chaquopy {
+    defaultConfig {
+        version '3.11'
+        pip {
+            // 解码器只用标准库，无需 pip 包
+        }
+        // 不在构建机编译 .pyc（无需本地 Python），由设备首次导入时编译，
+        // 启动略慢但整个构建链自包含、不依赖构建机装 Python
+        pyc {
+            src = false
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // 【v1.5】客户端内置离线中文 OCR（ML Kit bundled 模型，无需联网 / 无需 Google Play 服务）
+    // 与 js/vision.js 的图像识别层配合，提供与 PC 独立识别服务同形状的 boxes/page 结果。
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+    implementation 'com.google.mlkit:vision-common:17.3.0'          // InputImage
+    implementation 'com.google.android.gms:play-services-tasks:18.2.0'  // Tasks.await
+}

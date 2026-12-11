@@ -1,0 +1,16 @@
+{
+  "name": "alliance-ops-backend",
+  "version": "1.0.0",
+  "description": "ALLIANCE OPS Node.js backend - replaces Java alliance-ops.jar HTTP API + WebSocket for pcap client",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "sql.js": "^1.11.0",
+    "ws": "^8.18.0"
+  }
+}

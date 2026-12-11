@@ -1,0 +1,10 @@
+<resources>
+    <color name="brand">#C8482E</color>
+    <color name="brand_dark">#8E2F1C</color>
+    <color name="bg">#121417</color>
+    <color name="surface">#1E2127</color>
+    <color name="text_primary">#EDEFF2</color>
+    <color name="text_secondary">#9AA0A8</color>
+    <color name="ok">#3FB950</color>
+    <color name="err">#F85149</color>
+</resources>

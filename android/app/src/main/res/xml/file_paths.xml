@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 只暴露整包更新下载目录，避免 FileProvider 变成任意文件读取入口 -->
+<paths>
+    <cache-path name="apk" path="apk/" />
+</paths>

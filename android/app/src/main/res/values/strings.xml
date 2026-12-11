@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">单机数据助手</string>
+    <string name="hint_server">后端 WebSocket 地址（如 ws://192.168.1.24:3000）</string>
+    <string name="hint_token">登录令牌 token（网页/PC 端登录后获取，留空连不上）</string>
+    <string name="hint_cmd">行军广播指令号（默认 5028）</string>
+    <string name="hint_dungeon">副本名（留空即可）</string>
+    <string name="btn_start">开始抓包</string>
+    <string name="btn_stop">停止抓包</string>
+    <string name="status_idle">未运行</string>
+    <string name="status_running">抓包中…</string>
+    <string name="vpn_permission_hint">首次需要授权 VPN 权限（仅拦截游戏 com.netease.stzb 的流量）</string>
+</resources>

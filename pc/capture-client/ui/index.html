@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>联合指挥系统 · 数据端</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{
+  --bg:#eef7f2;--surface:#ffffff;--surface-2:#f6fbf8;
+  --border:#dceae2;--border-soft:#edf5f0;
+  --text:#0f1c17;--text-2:#33463f;--text-muted:#5f7a70;
+  --accent:#5fbf95;--accent-deep:#2f9370;--accent-soft:#e6f6ee;
+  --success:#2f7d5b;--warning:#b5732a;--danger:#cf4f44;
+  --radius:18px;--shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px -18px rgba(16,24,40,.22);
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html.night{
+  --bg:#070b09;--surface:#0d1512;--surface-2:#0a110e;
+  --border:#1c3128;--border-soft:#16251e;
+  --text:#d9f5e7;--text-2:#a9c9ba;--text-muted:#7fa392;
+  --accent:#4ade80;--accent-deep:#86efac;--accent-soft:#12261d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -24px #000;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font);background:
+    radial-gradient(1100px 500px at 85% -10%,rgba(22,185,120,.10),transparent 60%),
+    radial-gradient(900px 460px at -10% 110%,rgba(16,185,129,.08),transparent 55%),
+    var(--bg);
+  color:var(--text);font-size:14px;line-height:1.5;min-height:100%;
+}
+button,input{font-family:inherit}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
+html.night ::-webkit-scrollbar-thumb{background:#254437}
+
+.head{
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:16px 22px;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--surface) 86%,transparent);
+  backdrop-filter:blur(14px);position:sticky;top:0;z-index:10;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:250px}
+.logo{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--accent),var(--accent-deep));color:#fff;
+  font-weight:700;letter-spacing:.5px;box-shadow:0 8px 20px -10px var(--accent);
+}
+.brand h1{font-size:16px;font-weight:650;letter-spacing:.2px}
+.brand p{font-size:12px;color:var(--text-muted);margin-top:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--text-2);
+}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.15)}
+.chip.on .dot{background:var(--success);box-shadow:0 0 0 3px rgba(16,185,129,.2)}
+.chip.warn .dot{background:var(--warning);box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+.chip.off .dot{background:#94a3b8}
+.ghost{
+  border:1px solid var(--border);background:var(--surface);color:var(--text-2);
+  border-radius:10px;padding:8px 12px;font-size:12.5px;cursor:pointer;transition:.15s;
+}
+.ghost:hover{border-color:var(--accent);color:var(--accent-deep)}
+main{padding:18px 22px 26px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.control{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row .label{font-size:12.5px;color:var(--text-muted);white-space:nowrap}
+.input{
+  flex:1;min-width:230px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface-2);color:var(--text);outline:none;font-size:13px;transition:.15s;
+}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,185,120,.12)}
+.btn{
+  border:0;border-radius:10px;padding:9px 16px;font-size:13px;cursor:pointer;transition:.15s;
+  background:var(--surface-2);color:var(--text-2);border:1px solid var(--border);
+}
+.btn:hover{border-color:var(--accent);color:var(--accent-deep)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-deep));color:#fff;border:0;box-shadow:0 8px 18px -10px var(--accent)}
+.btn.primary:hover{filter:brightness(1.04)}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--border))}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.switch{
+  display:inline-flex;align-items:center;gap:10px;padding:7px 12px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface-2);cursor:pointer;user-select:none;
+}
+.switch .track{width:38px;height:20px;border-radius:999px;background:#cbd5e1;position:relative;transition:.2s}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on .track{background:var(--accent)}
+.switch.on .track::after{transform:translateX(18px)}
+.switch small{font-size:11.5px;color:var(--text-muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:16px;align-items:stretch}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}}
+.section-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-soft)}
+.section-head h2{font-size:14px;font-weight:650}
+.section-head .sub{font-size:12px;color:var(--text-muted);margin-left:auto}
+.attendance{display:flex;flex-direction:column;min-height:430px}
+.att-filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border-soft);background:var(--surface-2)}
+.att-filters .input{padding:7px 10px;font-size:12.5px;min-width:130px}
+.table-wrap{overflow:auto;flex:1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{
+  position:sticky;top:0;background:var(--surface-2);color:var(--text-muted);font-weight:600;
+  font-size:12px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-2);white-space:nowrap}
+tbody tr:hover{background:var(--surface-2)}
+td.num{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+td.kill{color:var(--warning);font-weight:600}
+.empty{padding:36px 18px;text-align:center;color:var(--text-muted);font-size:12.5px;line-height:1.8}
+.hint{padding:10px 16px;border-top:1px solid var(--border-soft);font-size:11.5px;color:var(--text-muted);line-height:1.7}
+.log{display:flex;flex-direction:column;min-height:430px}
+.log-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.mini{border:1px solid var(--border);background:var(--surface);color:var(--text-muted);border-radius:8px;padding:4px 9px;font-size:11.5px;cursor:pointer}
+.mini:hover{color:var(--accent-deep);border-color:var(--accent)}
+.log-list{
+  flex:1;overflow:auto;padding:10px 12px;font-family:var(--mono);font-size:12px;
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));min-height:340px;max-height:520px;
+}
+.log-line{display:flex;gap:8px;padding:2px 0;line-height:1.55;border-bottom:1px dashed transparent}
+.log-line .t{color:var(--text-muted);flex:none}
+.log-line .s{color:var(--accent-deep);flex:none;min-width:64px}
+.log-line .m{color:var(--text-2);white-space:pre-wrap;word-break:break-all}
+.log-line.warn .m{color:var(--warning)}
+.log-line.error .m{color:var(--danger)}
+html.night .log-line .s{color:var(--accent)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--border-soft);font-size:11.5px;color:var(--text-muted)}
+.stats b{color:var(--text-2);font-variant-numeric:tabular-nums}
+.screen{display:flex;flex-direction:column;gap:0}
+.screen-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:16px;padding:14px 16px}
+@media(max-width:1020px){.screen-body{grid-template-columns:1fr}}
+.shot{position:relative;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2);min-height:180px;display:flex;align-items:center;justify-content:center}
+.shot img{width:100%;display:block}
+.shot .placeholder{padding:40px 16px;text-align:center;color:var(--text-muted);font-size:12px;line-height:1.8}
+.parsed{display:flex;flex-direction:column;gap:10px;font-size:12.5px}
+.parsed .block{border:1px solid var(--border-soft);border-radius:10px;padding:9px 11px;background:var(--surface-2)}
+.parsed .block h3{font-size:11.5px;color:var(--text-muted);font-weight:600;margin-bottom:5px}
+.parsed .kv{display:flex;gap:8px;flex-wrap:wrap}
+.parsed .kv span{color:var(--text-2)}
+.parsed .kv b{color:var(--text);font-variant-numeric:tabular-nums}
+.tagList{display:flex;gap:6px;flex-wrap:wrap}
+.tag{padding:3px 9px;border-radius:999px;font-size:11.5px;border:1px solid var(--border);background:var(--surface)}
+.tag.red{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
+.tag.green{color:var(--success);border-color:color-mix(in srgb,var(--success) 40%,var(--border))}
+.tag.blue{color:#2563eb;border-color:color-mix(in srgb,#2563eb 40%,var(--border))}
+.evt{max-height:230px;overflow:auto}
+.evt .kind{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent-deep);margin-right:6px}
+.evt .kind.enemy{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.sc-target-row{padding-top:2px}
+.target-now{
+  display:inline-block;max-width:min(420px,50vw);padding:6px 11px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));
+  background:var(--accent-soft);color:var(--accent-deep);
+  font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.target-now.err{border-color:color-mix(in srgb,var(--danger) 38%,var(--border));
+  background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+/* 【v0.9】程序更新提醒 */
+.upd-card{width:min(440px,100%)}
+.upd-body{padding:14px 16px;font-size:12.5px;line-height:1.8;color:var(--text-2)}
+.upd-body b{color:var(--text)}
+.upd-list{margin:8px 0 0;padding:8px 10px;max-height:120px;overflow:auto;background:var(--surface-2);border:1px solid var(--border-soft);border-radius:8px;font-size:11.5px;color:var(--text-muted);word-break:break-all}
+.upd-actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px}
+.upd-msg{padding:0 16px 14px;font-size:12px;color:var(--danger)}
+.modal-mask{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:20px;background:rgba(4,17,11,.48);backdrop-filter:blur(4px);
+}
+.modal-mask.open{display:flex}
+.modal-card{
+  width:min(760px,100%);max-height:82vh;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  box-shadow:0 24px 70px -24px rgba(4,17,11,.55);
+}
+.modal-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border-soft)}
+.modal-head h3{font-size:14px;font-weight:650;flex:1}
+.modal-tip{padding:10px 16px;font-size:12px;line-height:1.7;color:var(--text-muted);background:var(--surface-2);border-bottom:1px solid var(--border-soft)}
+.win-list{display:flex;flex-direction:column;gap:7px;padding:10px;overflow:auto}
+.win-item{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;
+  padding:9px 11px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface-2);color:var(--text-2);transition:.15s;
+}
+.win-item:hover{border-color:var(--accent);background:var(--surface)}
+.win-item.active{border-color:var(--accent);background:var(--accent-soft)}
+.win-item .wtitle{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-item .wmeta{font-size:11px;color:var(--text-muted);white-space:nowrap}
+footer{max-width:1500px;margin:0 auto;padding:0 22px 26px;color:var(--text-muted);font-size:11.5px;line-height:1.8}
+
+/* ---------- 分区页签 ---------- */
+.pane-tabs{
+  display:flex;gap:6px;padding:8px 22px;max-width:1500px;margin:0 auto;width:100%;
+  position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--border-soft);
+}
+.pane-tab{
+  border:1px solid transparent;background:transparent;color:var(--text-muted);
+  border-radius:10px;padding:8px 15px;font-size:13px;cursor:pointer;transition:.15s;
+  display:inline-flex;align-items:center;gap:7px;min-height:36px;
+}
+.pane-tab:hover{background:var(--surface);color:var(--text-2)}
+.pane-tab.is-on{
+  background:var(--surface);color:var(--accent-deep);border-color:var(--border);
+  font-weight:650;box-shadow:var(--shadow);
+}
+.pane-tab .n{
+  font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);
+  color:var(--accent-deep);font-variant-numeric:tabular-nums;
+}
+.pane-tab.is-on .n{background:var(--accent);color:#fff}
+[data-pane].pane-hidden{display:none !important}
+
+/* 主操作区 / 次操作折叠 */
+.primary-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.more-actions{margin-top:2px}
+.more-actions > summary{
+  cursor:pointer;font-size:12.5px;color:var(--text-muted);padding:6px 2px;
+  list-style:none;display:inline-flex;align-items:center;gap:6px;user-select:none;
+}
+.more-actions > summary::-webkit-details-marker{display:none}
+.more-actions > summary::before{content:"▸";font-size:10px;transition:transform .15s}
+.more-actions[open] > summary::before{transform:rotate(90deg)}
+.more-actions > summary:hover{color:var(--accent-deep)}
+.more-actions .row{padding:6px 0 2px}
+
+</style>
+</head>
+<body>
+<header class="head">
+  <div class="brand">
+    <div class="logo">联</div>
+    <div>
+      <h1>联合指挥系统 · 数据端</h1>
+      <p>所有窗口与日志已合并到本界面，云端仅转发不保存原始报文</p>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip" id="chipCapture"><i class="dot"></i>数据获取未启动</span>
+    <span class="chip" id="chipSite"><i class="dot"></i>站点未连接</span>
+    <span class="chip" id="chipOcr"><i class="dot"></i>识别服务未就绪</span>
+    <span class="chip" id="chipScreen"><i class="dot"></i>屏幕识别：关</span>
+    <span class="chip" id="chipId"><i class="dot"></i>ID —</span>
+  </div>
+  <button class="ghost" id="btnNight">夜间模式</button>
+</header>
+
+<nav class="pane-tabs" id="paneTabs" role="tablist" aria-label="功能分区">
+  <button class="pane-tab is-on" data-pane="run" role="tab" aria-selected="true">运行台</button>
+  <button class="pane-tab" data-pane="local" role="tab" aria-selected="false">本地数据</button>
+  <button class="pane-tab" data-pane="screen" role="tab" aria-selected="false">识别与窗口</button>
+  <button class="pane-tab" data-pane="channel" role="tab" aria-selected="false">联合指挥 · 频道</button>
+</nav>
+
+<main>
+  <section class="card control" data-pane="run">
+    <div class="row">
+      <span class="label">站点地址</span>
+      <input class="input" id="wsInput" placeholder="默认连官方站点，换自己的服务器才需要改" aria-label="默认连官方站点">
+      <button class="btn" id="btnSaveWs">保存并重连</button>
+      <button class="btn" id="btnReconnect">立即重连</button>
+      <button class="btn" id="btnOpenSite">打开网站</button>
+      <button class="btn" id="btnProbe">测试连接</button>
+    </div>
+    <div class="row">
+      <span class="label">站点账号</span>
+      <input class="input" id="siteUser" placeholder="登录网站的账号" autocomplete="off" style="max-width:180px" aria-label="登录网站的账号">
+      <span class="label">密码</span>
+      <input class="input" id="sitePass" type="password" placeholder="登录网站的密码" autocomplete="off" style="max-width:180px" aria-label="登录网站的密码">
+      <button class="btn primary" id="btnLogin">登录站点</button>
+      <span class="sub" id="loginState">未登录</span>
+      <span class="sub" id="acctBadge" style="color:#2e7c5a"></span>
+    </div>
+    <div class="row">
+      <span class="label">程序更新</span>
+      <button class="btn" id="btnUpdate">检查并更新</button>
+      <span class="sub" id="updateState">未检查</span>
+    </div>
+    <div class="row" style="font-size:12px;color:var(--text-muted)">
+      默认直连官方站点，只要能上网就能连；地址留空会自动恢复默认。同一台机器换站点后要重新登录一次。
+    </div>
+    <div class="row primary-actions">
+      <button class="btn primary" id="btnCapture" style="padding:11px 22px;font-size:14px">启动数据获取</button>
+      <span id="captureHint" style="font-size:12px;color:var(--text-muted)">启动后自动连站点并开始收包</span>
+    </div>
+    <details class="more-actions">
+      <summary>更多启动方式（一般用不到）</summary>
+      <div class="row">
+        <button class="btn" id="btnSiteSvc">启动本地网页服务</button>
+        <button class="btn" id="btnLegacySvc">启动旧版数据获取服务</button>
+      </div>
+      <div class="row" style="font-size:12px;color:var(--text-muted)">
+        「本地网页服务」用于本机预览页面；「旧版数据获取服务」仅排查老版本兼容问题。
+      </div>
+    </details>
+    <div class="row" style="font-size:12px;color:var(--text-muted)">
+      数据端只获取本机游戏流量；同一场战报被多个客户端重复上报时，服务端按 battle_id 自动去重，只转发新增数据。
+    </div>
+  </section>
+
+  <section class="card local-store" data-pane="local">
+    <div class="section-head">
+      <h2>本地数据</h2>
+      <span class="sub" id="lsSummary">未配置</span>
+    </div>
+    <div class="control" style="gap:10px">
+      <div class="row">
+        <span class="label">存储地址</span>
+        <input class="input" id="lsDir" placeholder="留空 = %LOCALAPPDATA%\StzbAssistant\data，也可直接填 .sqlite 文件完整路径" style="min-width:300px" aria-label="留空 = %LOCALAPPDATA%\Stzb">
+        <button class="btn" id="btnLsPick">选择目录</button>
+        <button class="btn" id="btnLsOpen">打开目录</button>
+      </div>
+      <div class="row">
+        <span class="label">库文件名</span>
+        <input class="input" id="lsFile" placeholder="capture_local.sqlite" style="max-width:220px" aria-label="capture_local.sqlite">
+        <span class="label">已同步队列清理</span>
+        <input class="input" id="lsRetention" type="number" min="0" placeholder="天，0=不清理（战报全量永久保留）" style="max-width:160px" aria-label="天">
+        <div class="switch" id="swLsEnabled" role="switch" aria-checked="true">
+          <span class="track"></span><span>启用本地库</span>
+        </div>
+      </div>
+      <div class="row">
+        <span class="label">读取来源</span>
+        <select class="input" id="lsSource" style="max-width:200px">
+          <option value="local">本地库（同上存储）</option>
+          <option value="file">指定库文件</option>
+          <option value="cloud">云端（网页同步）</option>
+        </select>
+        <input class="input" id="lsReadFile" placeholder="读取来源=指定库文件时填完整路径" style="min-width:240px" aria-label="读取来源=指定库文件时填完整路径">
+      </div>
+      <div class="row">
+        <span class="label">读取表</span>
+        <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="lsTblReports" checked> 战报原始</label>
+        <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="lsTblOutbox"> 待上传队列</label>
+        <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="lsTblState"> 同步状态</label>
+        <span class="label">近 N 天</span>
+        <input class="input" id="lsDays" type="number" min="0" placeholder="0=全部" style="max-width:100px" aria-label="0=全部">
+        <button class="btn primary" id="btnLsSave">保存设置</button>
+        <button class="btn" id="btnLsRead">读取预览</button>
+      </div>
+      <div class="row">
+        <span class="label">断点续传</span>
+        <button class="btn" id="btnLsUpload">立即补传</button>
+        <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="lsUploadEnabled" checked> 启动自动补传</label>
+        <span class="label">导出</span>
+        <button class="btn" id="btnLsExport">导出本地库</button>
+        <button class="btn danger" id="btnLsClear">清空本地库</button>
+        <span id="lsUploadNote" style="font-size:12px;color:var(--text-muted)">—</span>
+      </div>
+      <div class="row" style="font-size:12px;color:var(--text-muted)">
+        存储地址与读取地址可分别指定：换电脑或导入旧库时把「读取来源」切成指定库文件即可。网页端受浏览器沙箱限制，不能直接读任意本地路径；选「云端」时由网站同步接口提供数据。启动时会自动扫「待上传队列」补传到云端，成功才标记已同步，失败按指数退避重试、绝不丢数据。
+      </div>
+      <div class="row" style="font-size:12px;color:var(--text-muted)" id="lsStats">—</div>
+      <pre id="lsPreview" style="display:none;max-height:220px;overflow:auto;background:rgba(128,128,128,.12);padding:10px;border-radius:8px;font-size:12px"></pre>
+    </div>
+  </section>
+
+  <section class="card screen" data-pane="screen">
+    <div class="section-head">
+      <h2>屏幕识别</h2>
+      <span class="sub" id="scSummary">未运行</span>
+    </div>
+    <div class="control" style="gap:10px">
+      <div class="row">
+        <button class="btn primary" id="btnScreen">启动屏幕识别</button>
+        <button class="btn" id="btnShot">识别一次</button>
+        <button class="btn" id="btnOcrSvc">识别服务</button>
+        <button class="btn" id="btnInstallOcr">一键安装识别服务</button>
+        <input class="input" id="scPoll" placeholder="间隔 ms" style="max-width:110px;min-width:90px;flex:0" aria-label="间隔 ms">
+        <div class="switch" id="swOverlay" role="switch" aria-checked="true">
+          <span class="track"></span>
+          <span>游戏侧边浮窗</span>
+        </div>
+        <button class="btn" id="btnScSave">保存设置</button>
+      </div>
+      <div class="row sc-target-row">
+        <span class="label">识别目标</span>
+        <button class="btn" id="btnPickWin">选择窗口</button>
+        <button class="btn" id="btnPickRegion">框选区域</button>
+        <button class="btn" id="btnFullScreen">整屏</button>
+        <span class="target-now" id="scTarget">整屏</span>
+        <input class="input" id="scRegion" placeholder="或手填 左,上,宽,高（留空 = 整屏）" style="min-width:210px;max-width:320px" aria-label="或手填 左">
+      </div>
+      <div class="row" style="font-size:12px;color:var(--text-muted)">
+        选一个游戏窗口或拖拽框选区域后，只识别这一块，整屏识别约 7 秒、窄范围通常 1–2 秒。窗口被其他程序遮挡时，截到的是遮挡后的画面。
+      </div>
+    </div>
+    <div class="screen-body">
+      <div class="shot" id="scShotBox">
+        <div class="placeholder">还没有识别画面。<br>点「识别一次」可预览当前区域获取到的内容与文字框。</div>
+      </div>
+      <div class="parsed" id="scParsed"></div>
+    </div>
+    <div class="table-wrap evt">
+      <table>
+        <thead><tr><th>时间</th><th>事件</th><th>内容</th></tr></thead>
+        <tbody id="scEvents"></tbody>
+      </table>
+      <div class="empty" id="scEvtEmpty">暂无上报事件。</div>
+    </div>
+    <div class="stats">
+      <span>抓帧 <b id="scFrames">0</b></span>
+      <span>识别 <b id="scRuns">0</b></span>
+      <span>上报事件 <b id="scEventsN">0</b></span>
+      <span>失败 <b id="scErrors">0</b></span>
+      <span>最后页面 <b id="scPage">—</b></span>
+    </div>
+  </section>
+
+  <section class="card overlay-items" data-pane="screen">
+    <div class="section-head">
+      <h2>悬浮窗展示项</h2>
+      <span class="sub" id="ovSummary">读取中…</span>
+    </div>
+    <div class="control" style="gap:10px">
+      <div class="row" style="font-size:12px;color:var(--text-muted)" id="ovSource">
+        数据默认从本地与云端获取；个人会员仅本地。各展示项可用性与网站内功能权限一致。
+      </div>
+      <div id="ovList" class="ov-list"></div>
+      <div class="row" style="font-size:12px;color:var(--text-muted);margin-top:6px">
+        公开队伍查询：登录且已加入同盟可直接查（同盟号自动带出）；未登录时输入同盟号查该盟敌方队伍，数据读快照，点「拉取最新」才查库。
+      </div>
+      <div class="row">
+        <span class="label">同盟号</span>
+        <input class="input" id="pubTeamCode" placeholder="已加入同盟可留空" style="max-width:160px">
+        <button class="btn primary" id="btnPubTeamQuery">查敌方队伍</button>
+        <button class="btn" id="btnPubTeamPull">拉取最新</button>
+        <button class="btn" id="btnPubTeamJoin">用此号入盟</button>
+        <span class="target-now" id="pubTeamStatus"></span>
+      </div>
+      <div id="pubTeamResult" class="ov-list"></div>
+      <div class="row">
+        <span class="label">交换比范围</span>
+        <select class="input" id="ovRange" style="max-width:160px">
+          <option value="hour">一小时</option>
+          <option value="day" selected>一天</option>
+          <option value="week">一星期</option>
+          <option value="season">一赛季</option>
+        </select>
+        <button class="btn primary" id="btnOvSave">保存展示项</button>
+        <span class="target-now" id="ovNote"></span>
+      </div>
+    </div>
+    <style>
+      .ov-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+      @media (max-width:720px){.ov-list{grid-template-columns:1fr}}
+      .ov-item{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:8px;background:rgba(128,128,128,.06);font-size:12.5px;line-height:1.5}
+      .ov-item input{margin-top:3px;accent-color:#16b978}
+      .ov-item.is-locked{opacity:.55}
+      .ov-item b{font-weight:600}
+      .ov-item small{display:block;color:var(--text-muted);font-size:11px}
+      .ov-item .ov-tag{margin-left:auto;white-space:nowrap;font-size:11px;color:var(--text-muted)}
+    </style>
+  </section>
+
+  <section class="card nav" data-pane="screen">
+    <div class="section-head">
+      <h2>游戏内地图跳转</h2>
+      <span class="sub" id="navSummary">检测中…</span>
+    </div>
+    <div class="control" style="gap:10px">
+      <div class="row">
+        <input class="input" id="navX" placeholder="X" style="max-width:110px;min-width:90px;flex:0" aria-label="X">
+        <input class="input" id="navY" placeholder="Y" style="max-width:110px;min-width:90px;flex:0" aria-label="Y">
+        <button class="btn primary" id="btnNavGoto">跳转</button>
+        <button class="btn" id="btnNavRefresh">刷新状态</button>
+        <span class="target-now" id="navDevice">—</span>
+      </div>
+      <div class="row" style="font-size:12px;color:var(--text-muted)" id="navHint">
+        自动完成：打开地图 → 点放大镜 → 填 X / Y → 点跳转。
+      </div>
+    </div>
+  </section>
+
+  <div class="grid" data-pane="run">
+    <section class="card attendance">
+      <div class="section-head">
+        <h2>攻城考勤</h2>
+        <span class="sub" id="attCount">0 条战报</span>
+      </div>
+      <div class="att-filters">
+        <input class="input" id="fPlace" placeholder="地点 / 城池，如 洛阳" aria-label="地点 / 城池">
+        <input class="input" id="fCoord" placeholder="坐标，如 123,456" aria-label="坐标">
+        <button class="mini" id="btnClearFilter">清空筛选</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>成员</th><th>分组</th><th>主力</th><th>拆迁</th><th>拆迁胜利</th><th>灭敌</th><th>合计</th>
+          </tr></thead>
+          <tbody id="attBody"></tbody>
+        </table>
+        <div class="empty" id="attEmpty">还没有考勤数据。<br>攻击城池产生的战报会自动汇总到这里（详细战报同时采集，不需要额外开关）。</div>
+      </div>
+      <div class="hint">主力 = 与城池守军交战的次数；拆迁 = 与守城精兵交战的次数并扣除主力；拆迁胜利只统计获胜的拆迁。拆迁战报需要单独拉取该城池“守城精兵”战报。</div>
+    </section>
+
+    <section class="card log">
+      <div class="section-head">
+        <h2>运行日志</h2>
+        <div class="log-tools">
+          <button class="mini" id="btnAutoScroll">自动滚动：开</button>
+          <button class="mini" id="btnClearLog">清空</button>
+        </div>
+      </div>
+      <div class="log-list" id="logList"></div>
+      <div class="stats">
+        <span>收包 <b id="stPackets">0</b></span>
+        <span>帧 <b id="stFrames">0</b></span>
+        <span>已入库 <b id="stRows">0</b></span>
+        <span>主公簿 <b id="stPlayer">0 / 0</b></span>
+        <span>网卡 <b id="stIface">—</b></span>
+        <span>最后入库 <b id="stAck">—</b></span>
+      </div>
+      <div class="hint" id="playerHint">主公簿：游戏里点开某个人的主页才下行一条包（cmd 3686）。同一个人重复点开，游戏可能不再重发，需要换人查看。</div>
+    </section>
+  </div>
+  <section class="card channel-pane" data-pane="channel" style="padding:0">
+    <div id="channelCaptureHost" style="height:calc(100dvh - 190px);min-height:520px"></div>
+  </section>
+</main>
+
+<footer>
+  提示：首次使用请先安装 Npcap；客户端不会上传任何测试数据。详细战报与攻城考勤同时采集，不需要再切换开关。
+</footer>
+
+<div class="modal-mask" id="winModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>选择识别窗口</h3>
+      <button class="btn" id="winClose">关闭</button>
+    </div>
+    <div class="modal-tip">只截取所选窗口的客户区，窗口移动或缩放后会跟着调整；最小化的窗口需要先恢复。</div>
+    <div class="win-list" id="winList"></div>
+  </div>
+</div>
+
+<!-- 【v0.9】启动自动检查更新 + 更新提醒 -->
+<div class="modal-mask" id="updModal">
+  <div class="modal-card upd-card">
+    <div class="modal-head">
+      <h3 id="updTitle">程序更新</h3>
+      <button class="btn" id="updClose">关闭</button>
+    </div>
+    <div class="modal-tip" id="updTip">进入面板时会自动检查更新；更新只替换程序文件，不需要重装安装包。</div>
+    <div class="upd-body" id="updBody"></div>
+    <div class="upd-actions">
+      <button class="btn primary" id="updApply">立即更新</button>
+      <button class="btn" id="updLater">稍后再说</button>
+      <button class="btn" id="updSkip">本次不再提醒</button>
+    </div>
+    <div class="upd-msg" id="updMsg"></div>
+  </div>
+</div>
+
+<script src="/ui/command-hub.js"></script>
+<script src="/ui/command-v2.js"></script>
+<script src="/ui/channel.js"></script>
+<script>
+(function(){
+  'use strict';
+  function postJson(url, data){
+    return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})}).then(function(r){return r.json();});
+  }
+  function boot(){
+    if(!window.ChannelUI) return;
+    fetch('/api/site/bridge',{cache:'no-store'}).then(function(r){return r.json();}).then(function(b){
+      var base=String(b&&b.base||'').replace(/\/+$/,'');
+      var token=String(b&&b.token||'');
+      window.ChannelUI.configure({
+        token: token,
+        api: function(full, method, body){
+          return postJson('/api/site/proxy',{path:full,method:method||'GET',body:body==null?null:body})
+            .then(function(r){
+              if(!r || !r.ok) throw new Error((r&&r.error)||'站点请求失败');
+              var d=r.data||{}; d.status=r.status; return d;
+            });
+        },
+        download: function(sub,q){ return base + '/api/platform/channel' + sub + '?' + q; },
+        wsUrl: false, pollMs: 8000
+      });
+      window.__channelReady=true;
+      if(window.__channelPaneActive) window.ChannelUI.mount('channelCaptureHost');
+    }).catch(function(e){ console.warn('[频道] 初始化失败',e); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var state = null;
+  var autoScroll = true;
+  var seen = new Set();
+
+  function fmtNum(n){ return (Number(n)||0).toLocaleString('zh-CN'); }
+
+  function chip(el, kind, text){
+    el.className = 'chip ' + kind;
+    el.innerHTML = '<i class="dot"></i>' + text;
+  }
+
+  function render(s){
+    state = s;
+    var cap = s.capture || {};
+    var sniffing = !!cap.sniffing;
+    chip($('#chipCapture'), sniffing ? 'on' : 'off', sniffing ? '获取数据中 · ' + (cap.stats.frames||0) + ' 帧' : '数据获取未启动');
+    var siteTxt = cap.connected ? '站点已连接' : (cap.retryIn > 0 ? ('站点重连中 · ' + cap.retryIn + 's') : '正在连接站点');
+    chip($('#chipSite'), cap.connected ? 'on' : (cap.lastError ? 'warn' : 'off'), siteTxt);
+    $('#chipSite').title = (cap.activeUrl || cap.wsUrl || '') + (cap.lastError ? ('\n上次失败：' + cap.lastError) : '');
+    chip($('#chipId'), 'off', 'ID ' + (cap.clientId || '—'));
+
+    if (document.activeElement !== $('#wsInput')) $('#wsInput').value = cap.wsUrl || '';
+    renderLocalStore(s.localStore || {});
+    var cfg = s.config || {};
+    var ls = $('#loginState');
+    if (ls && document.activeElement !== $('#siteUser') && document.activeElement !== $('#sitePass')) {
+      var tok = !!cfg.tokenSet, who = cfg.siteUser || '';
+      var busy = ls.textContent.indexOf('…') >= 0;
+      if (!busy) ls.textContent = tok ? ('已登录' + (who ? '：' + who : '')) : '未登录（连公网站点前需要先登录）';
+      ls.style.color = tok ? 'var(--success)' : 'var(--warning)';
+    }
+    $('#btnCapture').textContent = cap.sniffing ? '停止获取数据' : '启动数据获取';
+    $('#btnCapture').classList.toggle('danger', !!cap.sniffing);
+
+    var procs = s.processes || {};
+    var site = procs['网页服务'] || {};
+    var legacy = procs['旧版数据获取'] || {};
+    $('#btnSiteSvc').textContent = site.running ? '停止本地网页服务' : (site.portOpen ? '本地网页服务运行中' : '启动本地网页服务');
+    $('#btnSiteSvc').classList.toggle('danger', !!site.running);
+    $('#btnLegacySvc').textContent = legacy.running ? '停止旧版数据获取服务' : (legacy.portOpen ? '旧版数据获取服务运行中' : '启动旧版数据获取服务');
+    $('#btnLegacySvc').classList.toggle('danger', !!legacy.running);
+
+    $('#stPackets').textContent = fmtNum(cap.stats.packets);
+    $('#stFrames').textContent = fmtNum(cap.stats.frames);
+    $('#stRows').textContent = fmtNum((cap.acks && cap.acks.rows) || 0);
+    $('#stIface').textContent = cap.iface || '—';
+    $('#stAck').textContent = cap.lastAck || '—';
+    renderPlayer(cap.player || {});
+
+    renderAttendance(cap.attendance || {});
+    var scr = s.screen || {};
+    if (hold && (Date.now() - holdAt > 25000 || scr.preview)) hold = null;
+    if (hold) scr = Object.assign({}, scr, hold);
+    renderScreen(scr, s.processes || {}, s.config || {});
+  }
+
+  var shotKey = '';
+  var hold = null;
+  var holdAt = 0;
+  var scNote = '';
+
+  function setNote(msg){
+    scNote = msg || '';
+    if (scNote) setTimeout(function(){ scNote = ''; }, 6000);
+  }
+
+  var PL_SKIP = {decode:'解压缺段', nojson:'非JSON', shape:'结构不符', noname:'无名无ID', error:'解析异常'};
+
+  function renderPlayer(pl){
+    var last = pl.last || {}, sk = pl.skip || {};
+    $('#stPlayer').textContent = fmtNum(pl.frame || 0) + ' / ' + fmtNum(pl.ok || 0);
+    if (!pl.frame) {
+      $('#playerHint').textContent = '主公簿：游戏里点开某个人的主页才下行一条包（cmd 3686）。同一个人重复点开，游戏可能不再重发，需要换人查看。';
+      return;
+    }
+    var parts = [];
+    Object.keys(sk).forEach(function(k){ parts.push((PL_SKIP[k] || k) + '×' + sk[k]); });
+    var txt = '主公簿（' + (last.at || '—') + '）收到 ' + fmtNum(pl.frame) + ' 帧 · 入库 ' + fmtNum(pl.ok) + ' 条。最近一帧：';
+    if (last.ok) {
+      txt += (last.name || '—') + '#' + (last.roleId || '—') + ' 已入库' +
+             ' ｜ ' + [last.alliance, last.group, last.office].filter(Boolean).join(' / ');
+    } else {
+      txt += (last.label || '没解析出来') + (last.size ? ('（帧 ' + fmtNum(last.size) + ' 字节）') : '') +
+             (last.error ? ('：' + last.error) : '');
+    }
+    if (parts.length) txt += ' ｜ 丢弃：' + parts.join('、');
+    if (!last.ok) txt += ' ｜ 反复查看同一个人时游戏可能不再下行，换个人点开主页再试';
+    $('#playerHint').textContent = txt;
+  }
+
+  function renderScreen(scr, procs, cfg){
+    var ocr = procs['识别服务'] || {};
+    chip($('#chipOcr'), ocr.running ? 'on' : 'off',
+      ocr.running ? ('识别服务 :' + (ocr.port || 8123)) : '识别服务未启动');
+    chip($('#chipScreen'), scr.running ? 'on' : 'off',
+      scr.running ? ('屏幕识别：' + (scr.lastPage || '观察中')) : '屏幕识别：关');
+
+    var ocrBtn = $('#btnOcrSvc');
+    ocrBtn.textContent = ocr.running ? '停止识别服务' : '启动识别服务';
+    ocrBtn.classList.toggle('danger', !!ocr.running);
+
+    var btn = $('#btnScreen');
+    btn.textContent = scr.running ? '停止屏幕识别' : '启动屏幕识别';
+    btn.classList.toggle('danger', !!scr.running);
+    btn.classList.toggle('primary', !scr.running);
+
+    if (document.activeElement !== $('#scRegion')) $('#scRegion').value = scr.region || cfg.screenRegion || '';
+    if (document.activeElement !== $('#scPoll')) $('#scPoll').value = scr.pollMs || cfg.screenPollMs || 1200;
+    var sw = $('#swOverlay');
+    var overlay = scr.overlay == null ? cfg.screenOverlay : scr.overlay;
+    sw.classList.toggle('on', !!overlay);
+    sw.setAttribute('aria-checked', overlay ? 'true' : 'false');
+
+    var target = scr.target || {label: cfg.screenTarget || '整屏', mode: 'full', error: ''};
+    var targetEl = $('#scTarget');
+    targetEl.textContent = target.label || '整屏';
+    targetEl.title = target.error || target.label || '';
+    targetEl.classList.toggle('err', !!target.error);
+
+    $('#scSummary').textContent = scNote || (scr.holding
+      ? '正在等待框选识别区域 …'
+      : (scr.running
+        ? ('运行中 · 间隔 ' + (scr.pollMs || cfg.screenPollMs || 1200) + 'ms · ' + (target.label || '整屏'))
+        : ('未运行 · ' + (target.label || '整屏'))));
+
+    $('#scFrames').textContent = fmtNum(scr.frames);
+    $('#scRuns').textContent = fmtNum(scr.ocrRuns);
+    $('#scEventsN').textContent = fmtNum(scr.events);
+    $('#scErrors').textContent = fmtNum(scr.errors);
+    $('#scPage').textContent = scr.lastPage || '—';
+    if (scr.lastError) $('#scPage').textContent += '（' + scr.lastError + '）';
+
+    var key = (scr.frames || 0) + ':' + (scr.preview ? scr.preview.length : 0);
+    if (key !== shotKey) {
+      shotKey = key;
+      var box = $('#scShotBox');
+      box.innerHTML = scr.preview
+        ? '<img src="data:image/jpeg;base64,' + scr.preview + '" alt="识别画面">'
+        : '<div class="placeholder">还没有识别画面。<br>点「识别一次」可预览当前区域获取到的内容与文字框。</div>';
+    }
+
+    var html = [];
+    var res = scr.lastResult || {};
+    var march = scr.lastMarch || {};
+    var land = scr.pendingLand || {};
+    var team = scr.pendingTeam || {};
+    var enemies = scr.enemies || [];
+
+    html.push('<div class="block"><h3>当前页面</h3><div class="kv"><span>识别到 <b>' +
+      fmtNum(res.boxCount) + '</b> 个文字框' +
+      (res.page ? '，页面类型 <b>' + esc(res.page) + '</b>' : '') + '</span></div></div>');
+
+    if (land.x != null) {
+      html.push('<div class="block"><h3>最近点击的土地</h3><div class="kv">' +
+        '<span>坐标 <b>' + esc(land.x) + ',' + esc(land.y) + '</b></span>' +
+        '<span>等级 <b>' + esc(land.level == null ? '?' : land.level) + '</b></span>' +
+        '<span>产出 <b>' + esc(land.kind || '—') + '</b></span>' +
+        '<span>于 <b>' + esc(land.at || '') + '</b></span></div></div>');
+    }
+    if (march.arriveClock || march.marchSeconds != null) {
+      html.push('<div class="block"><h3>最后一刻行军信息</h3><div class="kv">' +
+        '<span>到达 <b>' + esc(march.arriveClock || '—') + '</b></span>' +
+        '<span>时长 <b>' + esc(fmtDur(march.marchSeconds)) + '</b></span></div></div>');
+    }
+    if (team.heroes && team.heroes.length) {
+      html.push('<div class="block"><h3>待上报队伍（' + esc(team.kind || '') + '）</h3><div class="tagList">' +
+        team.heroes.map(function(h){
+          return '<span class="tag">' + esc(h.name) + (h.troop ? ' · ' + esc(h.troop) : '') + '</span>';
+        }).join('') + '</div></div>');
+    }
+    if (enemies.length) {
+      html.push('<div class="block"><h3>红标敌方</h3><div class="tagList">' +
+        enemies.map(function(e){ return '<span class="tag red">' + esc(e.text || e.name || '') + '</span>'; }).join('') +
+        '</div></div>');
+    }
+    if (scr.boxes && scr.boxes.length) {
+      html.push('<div class="block"><h3>文字框样本</h3><div class="tagList">' +
+        scr.boxes.slice(0, 24).map(function(b){
+          var c = b.color === 'red' ? 'red' : (b.color === 'green' ? 'green' : (b.color === 'blue' ? 'blue' : ''));
+          return '<span class="tag ' + c + '">' + esc(b.text) + '</span>';
+        }).join('') + '</div></div>');
+    }
+    $('#scParsed').innerHTML = html.join('');
+
+    var recent = scr.recent || [];
+    var rows = $('#scEvents');
+    $('#scEvtEmpty').style.display = recent.length ? 'none' : 'block';
+    rows.innerHTML = recent.map(function(e){
+      return '<tr><td>' + esc(e.time) + '</td>' +
+        '<td><span class="kind' + (e.kind === 'enemySighting' ? ' enemy' : '') + '">' +
+          esc(e.kind === 'enemySighting' ? '敌方' : (e.kind === 'marchAction' ? (e.data && e.data.action) || '指令' : e.kind)) +
+        '</span></td>' +
+        '<td>' + esc(e.note || '') + '</td></tr>';
+    }).join('');
+  }
+
+  function fmtDur(sec){
+    if (sec == null || isNaN(sec)) return '—';
+    var s = Math.round(Number(sec));
+    if (s < 60) return s + ' 秒';
+    return Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒';
+  }
+
+  function showTest(r){
+    var page = r.page || {};
+    hold = {
+      lastPage: page.page || '',
+      lastResult: page,
+      enemies: page.enemies || [],
+      boxes: r.boxes || [],
+      preview: r.preview || '',
+      target: r.target || null
+    };
+    holdAt = Date.now();
+    shotKey = '';
+    renderScreen(Object.assign({}, (state && state.screen) || {}, hold),
+      (state && state.processes) || {}, (state && state.config) || {});
+  }
+
+  function closeWindowPicker(){
+    $('#winModal').classList.remove('open');
+  }
+
+  async function openWindowPicker(){
+    $('#winModal').classList.add('open');
+    var box = $('#winList');
+    box.innerHTML = '<div class="modal-tip" style="border:0">正在读取窗口列表 …</div>';
+    try {
+      var res = await fetch('/api/screen/windows', {cache: 'no-store'});
+      var data = await res.json();
+      if (!data || !data.ok) throw new Error((data && data.error) || '读取失败');
+      renderWindowList(data.windows || []);
+    } catch (e) {
+      box.innerHTML = '<div class="modal-tip" style="border:0;color:var(--danger)">读取窗口失败：' + esc(e) + '</div>';
+    }
+  }
+
+  function renderWindowList(list){
+    var box = $('#winList');
+    if (!list.length){
+      box.innerHTML = '<div class="modal-tip" style="border:0">没有找到可选的窗口，请先把游戏窗口打开。</div>';
+      return;
+    }
+    var current = (state && state.screen && state.screen.target && state.screen.target.window) || {};
+    box.innerHTML = list.map(function(w, i){
+      var active = current.title === w.title ? ' active' : '';
+      return '<button class="win-item' + active + '" data-i="' + i + '">' +
+        '<span class="wtitle">' + esc(w.title) + '</span>' +
+        '<span class="wmeta">' + esc(w.process || '—') + ' · ' + w.w + '×' + w.h +
+        (w.minimized ? ' · 已最小化' : '') + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.win-item'), function(el){
+      el.onclick = async function(){
+        var w = list[Number(el.dataset.i)];
+        closeWindowPicker();
+        var r = await post('/api/screen/window', {title: w.title, process: w.process || ''});
+        setNote((r && r.ok)
+          ? ('识别目标：' + ((r.target && r.target.label) || w.title))
+          : ('选择失败：' + ((r && r.error) || '原因未知')));
+        setTimeout(refresh, 300);
+      };
+    });
+  }
+
+  function renderAttendance(att){
+    var place = ($('#fPlace').value || '').trim();
+    var coord = ($('#fCoord').value || '').trim();
+    var members = att.members || [];
+    var recent = att.recent || [];
+    var body = $('#attBody');
+    $('#attCount').textContent = (att.count || 0) + ' 条战报';
+
+    var coordNames = null;
+    if (coord) {
+      coordNames = {};
+      recent.forEach(function(e){
+        if ((e.coord || '').indexOf(coord) >= 0) coordNames[e.attackName] = true;
+      });
+    }
+    var rows = members.filter(function(m){
+      if (place && (m.places || []).join(' ').indexOf(place) < 0) return false;
+      if (coord && !(coordNames && coordNames[m.name])) return false;
+      return true;
+    });
+
+    if (!rows.length){
+      body.innerHTML = '';
+      $('#attEmpty').style.display = 'block';
+      return;
+    }
+    $('#attEmpty').style.display = 'none';
+    body.innerHTML = rows.map(function(m){
+      return '<tr>' +
+        '<td>' + esc(m.name) + '</td>' +
+        '<td>' + esc(m.group || '未分组') + '</td>' +
+        '<td class="num">' + fmtNum(m.main) + '</td>' +
+        '<td class="num">' + fmtNum(m.demolish) + '</td>' +
+        '<td class="num">' + fmtNum(m.demolishWins) + '</td>' +
+        '<td class="kill">' + fmtNum(m.kills) + '</td>' +
+        '<td class="num">' + fmtNum(m.total) + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  function appendLog(entry){
+    if (!entry || seen.has(entry.seq)) return;
+    seen.add(entry.seq);
+    var list = $('#logList');
+    var atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
+    var line = document.createElement('div');
+    line.className = 'log-line ' + (entry.level || 'info');
+    line.innerHTML = '<span class="t">' + esc(entry.time) + '</span>' +
+      '<span class="s">[' + esc(entry.source) + ']</span>' +
+      '<span class="m">' + esc(entry.message) + '</span>';
+    list.appendChild(line);
+    while (list.childNodes.length > 1600) list.removeChild(list.firstChild);
+    if (autoScroll && atBottom) list.scrollTop = list.scrollHeight;
+  }
+
+  /* ---- 本地数据：存储地址 / 读取来源 / 读取范围 ---- */
+  function setVal(sel, v){
+    var el = $(sel);
+    if (el && document.activeElement !== el) el.value = (v == null ? '' : v);
+  }
+  var lsRepairTried = false;
+  function renderLocalStore(ls){
+    if (!$('#lsDir')) return;
+    if (ls.hint && !lsRepairTried) {
+      lsRepairTried = true;
+      post('/api/local-store/repair', {}).then(function(r){
+        $('#lsSummary').textContent = (r && r.ok) ? '已自动补齐本地库模块' : ((r && r.message) || '补齐失败');
+        setTimeout(refresh, 500);
+      }).catch(function(){ $('#lsSummary').textContent = '本地库模块补齐失败，请点「检查并更新」'; });
+    }
+    setVal('#lsDir', ls.dir);
+    setVal('#lsFile', ls.file);
+    setVal('#lsRetention', ls.rawRetentionDays);
+    setVal('#lsReadFile', ls.readFile);
+    setVal('#lsDays', ls.readDays);
+    setVal('#lsSource', ls.readSource);
+    var tbls = ls.readTables || [];
+    $('#lsTblReports').checked = tbls.indexOf('reports_raw') >= 0;
+    $('#lsTblOutbox').checked = tbls.indexOf('sync_outbox') >= 0;
+    $('#lsTblState').checked = tbls.indexOf('sync_state') >= 0;
+    var on = !!ls.enabled;
+    $('#swLsEnabled').classList.toggle('on', on);
+    $('#swLsEnabled').setAttribute('aria-checked', on ? 'true' : 'false');
+    if ($('#lsUploadEnabled')) $('#lsUploadEnabled').checked = ls.uploadEnabled !== false;
+    var size = Number(ls.fileSize) || 0;
+    var sizeTxt = size > 1048576 ? (size / 1048576).toFixed(1) + ' MB' : (size / 1024).toFixed(0) + ' KB';
+    $('#lsSummary').textContent = on ? ('已启用 · ' + sizeTxt + ' · 待补传 ' + fmtNum(ls.pending)) : '已停用';
+    var counts = ls.counts || {};
+    $('#lsStats').textContent = '写入：' + (ls.writePath || '—') +
+      '　读取：' + (ls.readPath || '云端同步') +
+      '　战报 ' + fmtNum(counts.reports_raw) + ' 条 / 队列 ' + fmtNum(counts.sync_outbox) + ' 条';
+  }
+  function collectLocalStore(){
+    var tables = [];
+    if ($('#lsTblReports').checked) tables.push('reports_raw');
+    if ($('#lsTblOutbox').checked) tables.push('sync_outbox');
+    if ($('#lsTblState').checked) tables.push('sync_state');
+    return {
+      enabled: $('#swLsEnabled').classList.contains('on'),
+      dir: $('#lsDir').value.trim(),
+      file: $('#lsFile').value.trim() || 'capture_local.sqlite',
+      read_source: $('#lsSource').value,
+      read_file: $('#lsReadFile').value.trim(),
+      read_tables: tables,
+      read_days: Number($('#lsDays').value) || 0,
+      raw_retention_days: Number($('#lsRetention').value) || 0,
+      upload_enabled: $('#lsUploadEnabled') ? $('#lsUploadEnabled').checked : true,
+      upload_interval: 15
+    };
+  }
+
+  async function post(url, data){
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data || {})
+    });
+    return res.json();
+  }
+
+  async function refresh(){
+    try {
+      var res = await fetch('/api/state', {cache: 'no-store'});
+      if (res.ok) render(await res.json());
+    } catch (e) { /* 服务重启中 */ }
+  }
+
+  /* ---- 游戏内地图跳转：状态 ---- */
+  async function refreshNav(){
+    var box = $('#navSummary');
+    var dev = $('#navDevice');
+    var hint = $('#navHint');
+    try {
+      var res = await fetch('/api/nav/status', {cache: 'no-store'});
+      var r = await res.json();
+      if (!r.adbFound) {
+        box.textContent = '未找到 adb';
+        dev.textContent = '—';
+        hint.textContent = r.hint || '找不到 adb，可在 config.json 的 game_nav.adb 里填路径';
+      } else if (!r.deviceCount) {
+        box.textContent = '未连上设备';
+        dev.textContent = '—';
+        hint.textContent = r.hint || '没有连上安卓设备';
+      } else {
+        box.textContent = '就绪';
+        dev.textContent = r.devices.join(', ') + (r.gameRunning ? '（游戏在运行）' : '（游戏未运行）');
+        hint.textContent = '自动完成：打开地图 → 点放大镜 → 填 X / Y → 点跳转。';
+      }
+    } catch (e) {
+      box.textContent = '检测失败';
+      hint.textContent = '状态检测失败：' + (e && e.message ? e.message : e);
+    }
+  }
+
+  /* ---------------- 【v0.9】程序更新：启动检查 + 弹窗提醒 ---------------- */
+  var UPD_SKIP_PREFIX = 'stzb.capture.update.skip.';
+  var lastUpdate = null;
+  var promptedVersion = '';
+
+  function hideUpdate(){
+    var m = $('#updModal'); if (m) m.classList.remove('open');
+  }
+
+  function showUpdate(r){
+    var m = $('#updModal'); if (!m) return;
+    var tip = $('#updTip'), body = $('#updBody'), msg = $('#updMsg');
+    var btn = $('#updApply'), skip = $('#updSkip');
+    if (msg) { msg.textContent = ''; msg.style.color = 'var(--danger)'; }
+    if (!r || !r.ok) {
+      $('#updTitle').textContent = '检查更新失败';
+      if (tip) tip.textContent = '无法读取站点更新清单，数据获取功能不受影响。';
+      if (body) body.innerHTML = '<b>原因：</b>' + esc((r && r.error) || '未知原因') +
+        '<br>请检查站点地址与网络，稍后再点「检查并更新」。';
+      if (btn) { btn.disabled = true; btn.style.display = 'none'; }
+      if (skip) skip.style.display = 'none';
+    } else if (!r.changed || !r.changed.length) {
+      $('#updTitle').textContent = '已是最新版本';
+      if (tip) tip.textContent = '当前程序与站点发布版本一致。';
+      if (body) body.innerHTML = '<b>版本：</b>' + esc(String(r.version || '').slice(0, 8)) +
+        '<br>没有需要更新的文件。';
+      if (btn) { btn.disabled = true; btn.style.display = 'none'; }
+      if (skip) skip.style.display = 'none';
+    } else {
+      $('#updTitle').textContent = '发现新版本';
+      if (tip) tip.textContent = '更新会替换程序文件并自动重启数据端，不需要重装安装包。';
+      if (body) body.innerHTML = '<b>版本：</b>' + esc(String(r.version || '').slice(0, 8)) +
+        '<br><b>待更新文件：</b>' + r.changed.length + ' 个' +
+        '<div class="upd-list">' + esc(r.changed.join('、')) + '</div>';
+      if (btn) { btn.disabled = false; btn.style.display = ''; }
+      if (skip) skip.style.display = '';
+    }
+    var force = !!(r && (r.forceUpdate || String(r.updateMode||'')==='force'));
+    var later = $('#updLater'), close = $('#updClose');
+    if (later) later.style.display = force ? 'none' : '';
+    if (close) close.style.display = force ? 'none' : '';
+    if (skip) skip.style.display = (force || !r || !r.ok || !r.changed || !r.changed.length) ? 'none' : '';
+    if (force) {
+      $('#updTitle').textContent = '必须更新';
+      if (tip) tip.textContent = '本次涉及权限或协议重大变更，旧客户端将被拦截访问，请立即更新。';
+      if (body && Array.isArray(r.changelog) && r.changelog.length)
+        body.innerHTML += '<div class="upd-list">最近变更：' + esc(r.changelog.slice(0,2).join('；')) + '</div>';
+    }
+    m.classList.add('open');
+  }
+
+  async function checkUpdate(auto){
+    var st = $('#updateState');
+    if (st && !auto) st.textContent = '正在检查…';
+    var r;
+    try { r = await post('/api/update/check', {}); }
+    catch (e) { r = { ok: false, error: (e && e.message) || String(e) }; }
+    lastUpdate = r;
+    if (r && r.ok) {
+      window.__stzbCaptureVersion = String(r.version || '');
+      var v = String(r.version || '').slice(0, 8);
+      if (st) st.textContent = (v ? 'v' + v : '已检查') +
+        ((r.changed && r.changed.length) ? ' · 有更新' : ' · 已最新');
+    } else if (st) st.textContent = '检查失败';
+    if (!r || !r.ok) { if (!auto) showUpdate(r); return r; }
+    if (!r.changed || !r.changed.length) { if (!auto) showUpdate(r); return r; }
+    var skipped = false;
+    try { skipped = localStorage.getItem(UPD_SKIP_PREFIX + r.version) === '1'; } catch (e) {}
+    var force = !!(r.forceUpdate || String(r.updateMode||'')==='force');
+    if (auto && !force && (skipped || promptedVersion === r.version)) return r;
+    if (auto) promptedVersion = r.version;
+    showUpdate(r);
+    return r;
+  }
+
+  async function applyUpdate(){
+    var msg = $('#updMsg'), btn = $('#updApply');
+    if (msg) { msg.style.color = 'var(--text-muted)'; msg.textContent = '正在下载并替换程序文件…'; }
+    if (btn) btn.disabled = true;
+    var r;
+    try { r = await post('/api/update/apply', {}); }
+    catch (e) { r = { ok: false, error: (e && e.message) || String(e) }; }
+    if (r && r.ok) {
+      if (msg) msg.textContent = '已更新 ' + ((r.replaced || []).length) + ' 个文件，数据端即将重启生效…';
+      var st = $('#updateState'); if (st) st.textContent = '已更新，即将重启';
+    } else {
+      if (msg) { msg.style.color = 'var(--danger)'; msg.textContent = '更新失败：' + ((r && r.error) || '未知原因'); }
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function bind(){
+    $('#btnCapture').onclick = async function(){
+      var sniffing = state && state.capture && state.capture.sniffing;
+      await post(sniffing ? '/api/capture/stop' : '/api/capture/start');
+      setTimeout(refresh, 300);
+    };
+    $('#btnSaveWs').onclick = async function(){
+      await post('/api/config', {wsUrl: $('#wsInput').value});
+      setTimeout(refresh, 300);
+    };
+    $('#btnReconnect').onclick = async function(){
+      await post('/api/site/reconnect', {});
+      setTimeout(refresh, 400);
+    };
+    $('#btnOpenSite').onclick = function(){ post('/api/open-site'); };
+    $('#btnUpdate').onclick = function(){ checkUpdate(false); };
+    $('#updApply').onclick = applyUpdate;
+    $('#updLater').onclick = hideUpdate;
+    $('#updClose').onclick = hideUpdate;
+    $('#updSkip').onclick = function(){
+      if (lastUpdate && lastUpdate.ok && lastUpdate.version) {
+        try { localStorage.setItem(UPD_SKIP_PREFIX + lastUpdate.version, '1'); } catch (e) {}
+      }
+      hideUpdate();
+    };
+    $('#btnProbe').onclick = async function(){
+      $('#loginState').textContent = '正在检测…';
+      var r = await post('/api/site/probe');
+      $('#loginState').textContent = r.conclusion || '检测完成';
+      if(r && r.http) console.log('probe', r);
+      alert('站点地址：' + (r.wsUrl || '') + '\n\n' + (r.conclusion || '') + (r.hint ? ('\n\n建议：' + r.hint) : ''));
+      setTimeout(refresh, 300);
+    };
+    $('#btnLogin').onclick = async function(){
+      var u = $('#siteUser').value.trim(), p = $('#sitePass').value;
+      if(!u || !p){ alert('请填写站点账号和密码'); return; }
+      $('#loginState').textContent = '登录中…';
+      var r = await post('/api/site/login', {username: u, password: p});
+      if(r && r.ok){
+        $('#sitePass').value = '';
+        $('#loginState').textContent = '已登录：' + (r.user || u);
+      } else {
+        $('#loginState').textContent = '登录失败';
+        alert('登录失败：' + ((r && r.message) || '未知原因'));
+      }
+      setTimeout(refresh, 300);
+    };
+    $('#btnSiteSvc').onclick = async function(){
+      var running = state && state.processes && state.processes['网页服务'] && state.processes['网页服务'].running;
+      await post('/api/process', {name: 'site', action: running ? 'stop' : 'start'});
+      setTimeout(refresh, 500);
+    };
+    $('#btnLegacySvc').onclick = async function(){
+      var running = state && state.processes && state.processes['旧版数据获取'] && state.processes['旧版数据获取'].running;
+      await post('/api/process', {name: 'legacy', action: running ? 'stop' : 'start'});
+      setTimeout(refresh, 500);
+    };
+    $('#btnInstallOcr').onclick = async function(){
+      setNote('正在安装独立识别服务，请在弹出的权限确认中点「是」…');
+      try {
+        var r = await post('/api/ocr/install', {});
+        setNote((r && r.message) || '识别服务安装结束');
+      } catch(e) { setNote('安装请求失败：' + e); }
+      setTimeout(refresh, 1200);
+    };
+    $('#btnOcrSvc').onclick = async function(){
+      var running = state && state.processes && state.processes['识别服务'] && state.processes['识别服务'].running;
+      var r = await post('/api/process', {name: 'ocr', action: running ? 'stop' : 'start'});
+      setNote((r && r.message) || (running ? '识别服务已停止' : '识别服务已启动'));
+      setTimeout(refresh, 600);
+    };
+    $('#btnScreen').onclick = async function(){
+      var running = state && state.screen && state.screen.running;
+      var r = await post(running ? '/api/screen/stop' : '/api/screen/start');
+      setNote((r && r.message) || (running ? '屏幕识别已停止' : '屏幕识别已启动'));
+      setTimeout(refresh, 400);
+    };
+    /* ---- 游戏内地图跳转 ---- */
+    $('#btnNavRefresh').onclick = async function(){
+      await refreshNav();
+    };
+    $('#btnNavGoto').onclick = async function(){
+      var x = parseInt($('#navX').value, 10);
+      var y = parseInt($('#navY').value, 10);
+      if (isNaN(x) || isNaN(y)) { setNote('请填写数字坐标（X / Y）'); return; }
+      $('#btnNavGoto').disabled = true;
+      setNote('正在跳转到 ' + x + ',' + y + ' …');
+      try {
+        var r = await post('/api/nav/goto', {x: x, y: y});
+        setNote((r && r.message) || (r && r.error) || '跳转完成');
+      } catch (e) {
+        setNote('跳转失败：' + (e && e.message ? e.message : e));
+      }
+      $('#btnNavGoto').disabled = false;
+      refreshNav();
+    };
+    $('#btnShot').onclick = async function(){
+      setNote('正在获取并识别画面 …');
+      refresh();
+      try {
+        var r = await post('/api/screen/test');
+        if (!r || !r.ok) { setNote('识别失败：' + ((r && r.error) || 'OCR 服务无响应')); }
+        else {
+          showTest(r);
+          var p = r.page || {};
+          setNote('识别一次完成：' + (r.elapsed || '?') + 's，' + (p.boxCount || 0) + ' 个文字框，页面 ' + (p.page || '未知'));
+        }
+      } catch (e) {
+        setNote('识别失败：' + e);
+      }
+      setTimeout(refresh, 200);
+    };
+    $('#btnPickWin').onclick = openWindowPicker;
+    $('#winClose').onclick = closeWindowPicker;
+    $('#winModal').onclick = function(e){ if (e.target === this) closeWindowPicker(); };
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') closeWindowPicker();
+    });
+    $('#btnPickRegion').onclick = async function(){
+      setNote('请在屏幕上拖动框选识别区域（Esc 取消）…');
+      refresh();
+      try {
+        var r = await post('/api/screen/pick-region');
+        if (r && r.ok && r.target) {
+          setNote('识别区域已设为 ' + ((r.target.region || []).join(',') || '选区'));
+        } else if (r && r.cancel) {
+          setNote('已取消框选');
+        } else {
+          setNote('框选失败：' + ((r && r.error) || '未取到区域'));
+        }
+      } catch (e) {
+        setNote('框选失败：' + e);
+      }
+      setTimeout(refresh, 300);
+    };
+    $('#btnFullScreen').onclick = async function(){
+      var r = await post('/api/screen/config', {target: 'full'});
+      setNote((r && r.ok) ? '识别目标已改为整屏' : '切换失败');
+      setTimeout(refresh, 300);
+    };
+    $('#btnScSave').onclick = async function(){
+      var r = await post('/api/screen/config', {
+        region: $('#scRegion').value,
+        pollMs: Number($('#scPoll').value) || 1200,
+        overlay: !!(state && state.config && state.config.screenOverlay)
+      });
+      setNote((r && r.ok) ? ('设置已保存：' + (r.message || '')) : '保存失败');
+      setTimeout(refresh, 300);
+    };
+    $('#swLsEnabled').onclick = function(){
+      var next = !this.classList.contains('on');
+      this.classList.toggle('on', next);
+      this.setAttribute('aria-checked', next ? 'true' : 'false');
+    };
+    $('#btnLsPick').onclick = async function(){
+      var r = await post('/api/local-store/pick-dir', {});
+      if (r && r.ok) { $('#lsDir').value = r.dir; $('#lsSummary').textContent = '已选择目录，记得点「保存设置」'; }
+      else if (r && r.hint) $('#lsSummary').textContent = r.hint;
+    };
+    $('#btnLsOpen').onclick = async function(){
+      var r = await post('/api/local-store/open-dir', {});
+      if (r && !r.ok && r.hint) $('#lsSummary').textContent = r.hint;
+    };
+    $('#btnLsSave').onclick = async function(){
+      var r = await post('/api/local-store/config', collectLocalStore());
+      $('#lsSummary').textContent = (r && r.ok)
+        ? ('已保存 · ' + (r.message || ''))
+        : ('保存失败：' + ((r && r.message) || '未知错误'));
+      setTimeout(refresh, 400);
+    };
+    $('#btnLsRead').onclick = async function(){
+      var cfg = collectLocalStore();
+      var box = $('#lsPreview');
+      box.style.display = 'block';
+      box.textContent = '读取中…';
+      var r = await post('/api/local-store/read', {
+        tables: cfg.read_tables, days: cfg.read_days, limit: 20
+      });
+      if (!r || !r.ok) { box.textContent = (r && (r.hint || r.message)) || '读取失败'; return; }
+      if (r.source === 'cloud') { box.textContent = r.hint || '已切到云端读取'; return; }
+      var lines = ['读取源：' + r.readPath, '时间范围：' + (r.days ? ('近 ' + r.days + ' 天') : '全部')];
+      Object.keys(r.tables || {}).forEach(function(t){
+        var d = r.tables[t] || {};
+        lines.push('— ' + t + '：共 ' + fmtNum(d.count) + ' 条，预览 ' + ((d.rows || []).length) + ' 条');
+        if (d.hint) lines.push('   ' + d.hint);
+        (d.rows || []).slice(0, 5).forEach(function(row){ lines.push('   ' + JSON.stringify(row)); });
+      });
+      box.textContent = lines.join('\n');
+    };
+    $('#btnLsUpload').onclick = async function(){
+      $('#lsUploadNote').textContent = '补传中…';
+      var r = await post('/api/local-store/upload-now', {});
+      $('#lsUploadNote').textContent = r && r.ok
+        ? ('补传成功 ' + fmtNum(r.uploaded || 0) + ' 条' + (r.replayed ? '（云端已收过）' : ''))
+        : ('未补传：' + ((r && r.message) || '未知错误'));
+      setTimeout(refresh, 400);
+    };
+    $('#btnLsExport').onclick = async function(){
+      $('#lsUploadNote').textContent = '导出中…';
+      var r = await post('/api/local-store/export', {path: $('#lsDir').value.trim()});
+      $('#lsUploadNote').textContent = r && r.ok
+        ? ('已导出：' + r.path) : ('导出失败：' + ((r && r.message) || '未知错误'));
+    };
+    $('#btnLsClear').onclick = async function(){
+      if (!window.confirm('确定清空本地战报与待上传队列？此操作不可恢复，建议先点「导出本地库」备份。')) return;
+      if (!window.confirm('再次确认：本地全量战报将被删除，云端已同步的数据不受影响。')) return;
+      var r = await post('/api/local-store/clear', {confirm: true});
+      $('#lsUploadNote').textContent = (r && r.message) || (r && r.ok ? '已清空' : '清空失败');
+      setTimeout(refresh, 400);
+    };
+    $('#swOverlay').onclick = async function(){
+      var next = !(state && state.config && state.config.screenOverlay);
+      var r = await post('/api/screen/config', {
+        region: $('#scRegion').value,
+        pollMs: Number($('#scPoll').value) || 1200,
+        overlay: next
+      });
+      if (r && r.ok && state && state.config) state.config.screenOverlay = next;
+      this.classList.toggle('on', next);
+      this.setAttribute('aria-checked', next ? 'true' : 'false');
+      setTimeout(refresh, 300);
+    };
+    $('#btnClearLog').onclick = async function(){
+      await post('/api/logs/clear');
+      seen.clear();
+      $('#logList').innerHTML = '';
+    };
+    $('#btnAutoScroll').onclick = function(){
+      autoScroll = !autoScroll;
+      this.textContent = '自动滚动：' + (autoScroll ? '开' : '关');
+      if (autoScroll) {
+        var list = $('#logList');
+        list.scrollTop = list.scrollHeight;
+      }
+    };
+    $('#fPlace').oninput = function(){ renderAttendance((state && state.capture.attendance) || {}); };
+    $('#fCoord').oninput = function(){ renderAttendance((state && state.capture.attendance) || {}); };
+    $('#btnClearFilter').onclick = function(){
+      $('#fPlace').value = '';
+      $('#fCoord').value = '';
+      renderAttendance((state && state.capture.attendance) || {});
+    };
+    $('#btnNight').onclick = function(){
+      document.documentElement.classList.toggle('night');
+      localStorage.setItem('clientNight', document.documentElement.classList.contains('night') ? '1' : '0');
+      this.textContent = document.documentElement.classList.contains('night') ? '日间模式' : '夜间模式';
+    };
+
+    /* ---- 分区页签：把原来一屏到底的长页面拆成三块，减少滚动 ---- */
+    var PANES = ['run', 'local', 'screen', 'channel'];
+    var PANE_KEY = 'clientPane';
+    function applyPane(name){
+      if (PANES.indexOf(name) < 0) name = 'run';
+      document.querySelectorAll('[data-pane]').forEach(function(el){
+        if (el.classList.contains('pane-tab')) return;
+        el.classList.toggle('pane-hidden', el.getAttribute('data-pane') !== name);
+      });
+      document.querySelectorAll('.pane-tab').forEach(function(t){
+        var on = t.getAttribute('data-pane') === name;
+        t.classList.toggle('is-on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      try { localStorage.setItem(PANE_KEY, name); } catch (e) {}
+      /* 频道分区：切进来才挂载，切出去卸载（含 WS / 轮询） */
+      if (name === 'channel') {
+        window.__channelPaneActive = true;
+        if (window.__channelReady && window.ChannelUI) window.ChannelUI.mount('channelCaptureHost');
+      } else {
+        window.__channelPaneActive = false;
+        if (window.ChannelUI && window.ChannelUI.state && window.ChannelUI.state.hosts && window.ChannelUI.state.hosts.msgs) window.ChannelUI.unmount();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('.pane-tab').forEach(function(t){
+      t.onclick = function(){ applyPane(t.getAttribute('data-pane')); };
+    });
+    // 数字键 1/2/3 快速切换（输入框里不触发）
+    document.addEventListener('keydown', function(e){
+      var tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var i = ['1', '2', '3', '4'].indexOf(e.key);
+      if (i >= 0) { applyPane(PANES[i]); }
+    });
+    var savedPane = 'run';
+    try { savedPane = localStorage.getItem(PANE_KEY) || 'run'; } catch (e) {}
+    applyPane(savedPane);
+  }
+
+  /* ---- 【2026-11-18】公开队伍查询（免登录 + 同盟号 + 拉取） ---- */
+  function normPubCode(raw){
+    var c = String(raw || '').trim().toUpperCase();
+    return (c && c.indexOf('STZB-') !== 0) ? ('STZB-' + c) : c;
+  }
+  function pubMsg(text, isErr){
+    var el = $('#pubTeamStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.color = isErr ? '#e5484d' : '';
+  }
+  function pubSite(path, method, body){
+    return postJson('/api/site/proxy', {
+      path: '/api/platform' + path, method: method || 'GET', body: body == null ? null : body
+    }).then(function(r){
+      if (!r || !r.ok) {
+        var e = new Error((r && r.error) || '站点请求失败');
+        e.retryAfter = (r && r.data && r.data.retryAfter) || (r && r.retryAfter) || 0;
+        e.status = (r && r.status) || 0;
+        throw e;
+      }
+      var d = r.data || {};
+      d.__status = r.status;
+      return d;
+    });
+  }
+  async function pubTeamQuery(){
+    var code = normPubCode($('#pubTeamCode') ? $('#pubTeamCode').value : '');
+    // 已登录且已绑盟：同盟号可留空，服务端按账号认同盟；未登录时由服务端回 401 提示
+    if (code) $('#pubTeamCode').value = code;
+    pubMsg('查询中…');
+    try {
+      var d = await pubSite('/public/teams' + (code ? '?code=' + encodeURIComponent(code) : ''));
+      if (!code && d.publicId) { $('#pubTeamCode').value = d.publicId; code = d.publicId; }
+      var players = d.players || [];
+      var box = $('#pubTeamResult');
+      box.innerHTML = players.length
+        ? players.map(function(p){
+            return '<div class="ov-item"><span><b>' + String(p.roleName || '?') + '</b>' +
+              '<small>' + String(p.allianceName || '') + ' · ' + Number(p.teamCount || (p.teams || []).length) + ' 队</small></span>' +
+              '<span class="ov-tag">敌方</span></div>';
+          }).join('')
+        : '<div class="empty">' + (d.empty ? '该同盟暂无快照，点「拉取最新」' : '没有敌方队伍数据') + '</div>';
+      pubMsg((d.viaSelf ? '我的同盟 · ' : '') + '同盟 ' + (d.allianceName || code) + ' · 敌方 ' + players.length + ' 人 / ' +
+        Number(d.totalTeams || 0) + ' 队' + (d.updatedAt ? ' · ' + String(d.updatedAt).slice(0, 16) : ''));
+    } catch (e) {
+      var tip = e.message + (e.retryAfter ? '（' + e.retryAfter + 's）' : '');
+      if (e.status === 401) tip = '请先登录，或填同盟号后再查';
+      pubMsg(tip, true);
+    }
+  }
+  async function pubTeamPull(){
+    var code = normPubCode($('#pubTeamCode') ? $('#pubTeamCode').value : '');
+    var btn = $('#btnPubTeamPull'); if (btn) btn.disabled = true;
+    if (code) $('#pubTeamCode').value = code;
+    pubMsg('正在从该同盟库拉取…');
+    try {
+      var d = await pubSite('/public/teams/pull', 'POST', code ? {code: code} : {});
+      if (!code && d.publicId) $('#pubTeamCode').value = d.publicId;
+      pubMsg('拉取完成：' + Number(d.players || 0) + ' 人 / ' + Number(d.totalTeams || 0) + ' 队');
+      await pubTeamQuery();
+    } catch (e) {
+      var tip2 = e.message + (e.retryAfter ? '（' + e.retryAfter + 's）' : '');
+      if (e.status === 401) tip2 = '请先登录，或填同盟号';
+      pubMsg(tip2, true);
+    } finally { if (btn) btn.disabled = false; }
+  }
+  async function pubTeamJoin(){
+    var code = normPubCode($('#pubTeamCode') ? $('#pubTeamCode').value : '');
+    if (!code) { pubMsg('请输入要加入的同盟号', true); return; }
+    pubMsg('提交入盟申请中…');
+    try {
+      await pubSite('/org/lookup?code=' + encodeURIComponent(code));
+      var d = await pubSite('/org/join', 'POST', {code: code});
+      pubMsg(d.pending ? '已提交申请，等待建盟者审核' :
+        (d.already ? '你已经在该同盟中' : '已加入 ' + (d.allianceName || '同盟')));
+    } catch (e) { pubMsg(e.message, true); }
+  }
+  function bindPubTeam(){
+    var q = $('#btnPubTeamQuery'), p = $('#btnPubTeamPull'), j = $('#btnPubTeamJoin');
+    if (q) q.onclick = pubTeamQuery;
+    if (p) p.onclick = pubTeamPull;
+    if (j) j.onclick = pubTeamJoin;
+    var input = $('#pubTeamCode');
+    if (input) input.onkeydown = function(e){ if (e.key === 'Enter') pubTeamQuery(); };
+  }
+
+  /* ---- 【#85】悬浮窗展示项：多选 + 权限与网站内一致 ---- */
+  var OV_ITEMS = [
+    {id:'teamFloating', label:'队伍查询悬浮版'},
+    {id:'battleMonitor', label:'战场监控（不显示本盟）'},
+    {id:'commandOrders', label:'指挥命令（强制开启）'},
+    {id:'coordPanel', label:'坐标面板披露（只显示坐标和武勋以及队伍）'},
+    {id:'roadReport', label:'铺路上报'},
+    {id:'sandbox', label:'战场沙盘（仅管理）'},
+    {id:'exchange', label:'当前同盟交换比（胜率和兵力）'}
+  ];
+  var ovState = null;
+  var pubAutoDone = false;
+  async function loadOverlayConfig(){
+    var box = $('#ovList'); if(!box) return;
+    try {
+      var r = await (await fetch('/api/overlay/config', {cache:'no-store'})).json();
+      ovState = r;
+      var site = r.site || {}, local = r.local || {};
+      var allowed = {};
+      (site.items || []).forEach(function(it){ allowed[it.id] = !!it.allowed; });
+      var picked = local.items || [];
+      var siteOk = !!(site.items && site.items.length);
+      var localOnly = {teamFloating:true, battleMonitor:true, commandOrders:true, coordPanel:true};
+      var forced = {};
+      (site.items || []).forEach(function(it){ if(it.forced) forced[it.id] = true; });
+      var tiers = site.dataSource === 'local+cloud' ? '本地 + 云端' : '仅本地（个人会员）';
+      var acct = r.account || {};
+      var isMember = acct.accountType === 'member';
+      var allow = Array.isArray(acct.allowedEntries) ? acct.allowedEntries : null;
+      var entryMap = {teamFloating:'teamQuery', battleMonitor:'battlefield', coordPanel:'coordPanel',
+                      roadReport:'road', sandbox:'sandbox', exchange:'allianceBoard'};
+      var badge = $('#acctBadge');
+      if (badge) badge.textContent = acct.accountTypeLabel
+        ? ('· ' + acct.accountTypeLabel + (acct.alliancePublicId ? ' · 盟ID ' + acct.alliancePublicId : ''))
+        : '';
+      $('#ovSummary').textContent = (site.levelLabel || '未登录') + ' · ' + tiers +
+        (acct.accountTypeLabel ? ' · ' + acct.accountTypeLabel : '');
+      $('#ovSource').textContent = '数据默认从本地与云端获取，个人会员仅本地；各展示项可用性与网站内的功能权限矩阵一致。当前数据源：' + tiers;
+      $('#ovRange').value = local.exchangeRange || 'day';
+      var codeEl = $('#pubTeamCode');
+      if (codeEl) {
+        if (local.publicTeamCode) {
+          codeEl.value = local.publicTeamCode;
+        } else if (acct.alliancePublicId) {
+          // 已登录且已绑盟：自动带上同盟号并直接查一次，不用用户再抄
+          codeEl.value = acct.alliancePublicId;
+          if (!pubAutoDone) { pubAutoDone = true; setTimeout(pubTeamQuery, 200); }
+        }
+      }
+      box.innerHTML = OV_ITEMS.map(function(it){
+        var ok = siteOk ? !!allowed[it.id] : !!localOnly[it.id];
+        // 【v0.9】成员账号只保留管理员配置的入口；指挥命令强制开启，不受裁剪
+        if (ok && isMember && allow && it.id !== 'commandOrders') {
+          ok = allow.indexOf(entryMap[it.id] || it.id) >= 0;
+        }
+        var isForced = !!forced[it.id];
+        var checked = isForced || (ok && picked.indexOf(it.id) >= 0);
+        var tag = isForced ? '强制开启' : (ok ? '可用' : (siteOk ? '无权限' : '需登录站点'));
+        return '<label class="ov-item' + (ok ? '' : ' is-locked') + '">' +
+          '<input type="checkbox" data-ov="' + it.id + '"' + (checked ? ' checked' : '') +
+          (ok && !isForced ? '' : ' disabled') + '>' +
+          '<span><b>' + it.label + '</b><small>' +
+          (it.id === 'sandbox' ? '需管理身份；仅显示摘要' :
+           it.id === 'coordPanel' ? '只输出坐标 / 武勋 / 队伍三类字段' :
+           it.id === 'exchange' ? '可选一小时 / 一天 / 一星期 / 一赛季' :
+           isForced ? '始终显示，不可关闭' : '与网站内同名功能权限联动') +
+          '</small></span><span class="ov-tag">' + tag + '</span></label>';
+      }).join('');
+    } catch (e) {
+      $('#ovSummary').textContent = '读取失败';
+      box.innerHTML = '<div class="empty">读取悬浮窗配置失败：' + (e && e.message ? e.message : e) + '</div>';
+    }
+  }
+  function collectOverlay(){
+    var items = [];
+    $$('#ovList input[data-ov]').forEach(function(cb){ if(cb.checked) items.push(cb.dataset.ov); });
+    if (items.indexOf('commandOrders') < 0) items.push('commandOrders');
+    return {items: items, exchangeRange: $('#ovRange').value,
+            publicTeamCode: ($('#pubTeamCode') ? $('#pubTeamCode').value : '')};
+  }
+  function bindOverlay(){
+    $('#btnOvSave').onclick = async function(){
+      var r = await post('/api/overlay/config', collectOverlay());
+      $('#ovNote').textContent = (r && r.ok) ? (r.message || '已保存') : '保存失败';
+      setTimeout(loadOverlayConfig, 400);
+    };
+    loadOverlayConfig();
+  }
+
+  /* 【v0.9.1】面板启动健康上报：连续 3 次起不来，自动把热更文件回退到上一版 */
+  var BOOT_T0 = Date.now();
+  function reportBootHealth(ok, reason){
+    try {
+      fetch('/api/update/health', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ok: !!ok, reason: reason || ''}), keepalive:true});
+    } catch(e) {}
+  }
+  window.addEventListener('error', function(ev){
+    if (Date.now() - BOOT_T0 < 12000)
+      reportBootHealth(false, (ev && ev.message) || 'window.error');
+  }, true);
+
+  function init(){
+    if (localStorage.getItem('clientNight') === '1') {
+      document.documentElement.classList.add('night');
+      $('#btnNight').textContent = '日间模式';
+    }
+    bind();
+    bindPubTeam();
+    bindOverlay();
+    refresh();
+    reportBootHealth(true);
+    // 【v0.9】进入面板自动检查更新并弹提醒；之后每 30 分钟复查一次
+    setTimeout(function(){ checkUpdate(true); }, 1500);
+    setInterval(function(){ checkUpdate(true); }, 30 * 60 * 1000);
+    setInterval(refresh, 1500);
+    refreshNav();
+    setInterval(refreshNav, 8000);
+
+    var es = new EventSource('/api/logs/stream');
+    es.onmessage = function(ev){
+      try { appendLog(JSON.parse(ev.data)); } catch (e) {}
+    };
+    es.onerror = function(){ /* EventSource 会自动重连 */ };
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "ui_theme": "light",
+  "ws_url": "ws://127.0.0.1:3000",
+  "api_token": "local-demo-token",
+  "site_user": "本机",
+  "local_store": {
+    "enabled": true,
+    "dir": "",
+    "file": "capture_local.sqlite",
+    "read_source": "local",
+    "read_file": "",
+    "read_tables": [
+      "reports_raw",
+      "sync_outbox"
+    ],
+    "read_days": 0,
+    "raw_retention_days": 0,
+    "upload_enabled": true,
+    "upload_interval": 15
+  },
+  "overlay_items": [
+    "commandOrders",
+    "battleMonitor",
+    "teamFloating"
+  ],
+  "overlay_exchange_range": "day",
+  "screen_overlay": true,
+  "public_team_code": "",
+  "land_push_mode": "off",
+  "screen_region": "",
+  "screen_window": {},
+  "screen_poll_ms": 1200,
+  "capture_interface": "auto",
+  "raw_dump": true,
+  "detail_mode": true,
+  "frame_probe": true,
+  "auto_update": false,
+  "update_interval": 300,
+  "ui_port": 3999,
+  "auto_open": true,
+  "ui_window": "auto",
+  "auto_start_site": false,
+  "client_id": "standalone-local",
+  "heartbeat_interval": 30,
+  "game_process_names": [],
+  "local_ports": [
+    80,
+    443,
+    8001,
+    8080,
+    8081,
+    18080
+  ],
+  "sample_mode": false,
+  "sample_data_file": "sample_payloads.json",
+  "ocr_port": 8123,
+  "auto_start_ocr": false,
+  "screen_watch": false,
+  "game_nav": {},
+  "capture_upstream": true,
+  "land_push_display": "auto"
+}

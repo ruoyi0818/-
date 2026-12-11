@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>扫码登录确认 · ALLIANCE OPS</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif;
+       background:#eef7f2;color:#0f1c17;min-height:100vh;padding:18px}
+  .card{max-width:460px;margin:0 auto;background:#fff;border:1px solid #dceae2;
+        border-radius:18px;padding:22px}
+  h1{font-size:17px;margin:0 0 6px}
+  p{font-size:12.5px;color:#5f7a70;line-height:1.7;margin:0 0 14px}
+  .btn{display:block;width:100%;padding:12px;border:0;border-radius:12px;
+       background:#5fbf95;color:#06251a;font-size:14px;font-weight:600;cursor:pointer;
+       margin-bottom:10px}
+  .btn.ghost{background:#f1f5f3;color:#33463f;border:1px solid #dceae2}
+  .btn:disabled{opacity:.5}
+  .msg{font-size:12.5px;min-height:20px;margin-top:8px;line-height:1.6;word-break:break-all}
+  .ok{color:#2f9370}.err{color:#cf4f44}
+  .preview{width:100%;max-height:220px;object-fit:contain;border-radius:10px;
+           background:#f6fbf8;margin:8px 0;display:none}
+  code{font-size:12px;background:#f6fbf8;padding:2px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>扫码登录确认</h1>
+  <p id="desc">在电脑上点「扫码登录」，把屏幕上的二维码截图保存到手机，然后在这里选图识别并确认。</p>
+  <button class="btn" id="pick">选择二维码图片</button>
+  <img class="preview" id="preview" alt="预览">
+  <p style="margin:14px 0 6px">或者：在电脑上复制登录链接/会话码，粘贴到下面</p>
+  <input id="code" type="text" placeholder="粘贴链接或 sid" style="width:100%;padding:11px;border:1px solid #dceae2;border-radius:10px;font-size:13px">
+  <button class="btn ghost" id="parse" style="margin-top:8px">读取会话码</button>
+  <button class="btn" id="confirm" disabled>确认登录</button>
+  <button class="btn ghost" id="back">返回</button>
+  <div class="msg" id="msg"></div>
+  <p style="margin:12px 0 0;font-size:11.5px">识别完全在本机完成，图片不上传。确认必须用本客户端已登录的账号。</p>
+</div>
+<script src="js/jsQR.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+  var sid='', token='', origin='';
+  try{ token=localStorage.getItem('platformToken')||''; }catch(e){}
+  try{
+    // file:// 下 location.origin 是 'null'，从服务端地址推断
+    origin=(location.origin && location.origin!=='null') ? location.origin : '';
+  }catch(e){}
+  if(!origin){
+    try{
+      var ls=localStorage.getItem('site_url')||localStorage.getItem('stzbSiteUrl')||'';
+      origin=ls.replace(/\/+$/,'');
+    }catch(e){}
+  }
+  if(!origin) origin='http://127.0.0.1:0';
+
+  function say(t,cls){ var m=$('msg'); m.textContent=t; m.className='msg '+(cls||''); }
+
+  function parseUrl(text){
+    var m=String(text||'').match(/[?&]sid=([0-9a-f]{16,128})/i);
+    if(m) return m[1];
+    // 二维码也可能是完整 URL：直接取 URL 里的 sid
+    try{
+      var u=new URL(String(text));
+      return u.searchParams.get('sid')||'';
+    }catch(e){}
+    return '';
+  }
+
+  if(!token){ say('本客户端未登录，请先登录后再扫码确认','err'); }
+
+  // 覆盖选图回调；离开页面前恢复给视觉识别模块
+  var prevCb=null;
+  try{ prevCb=window.__visionShotCb||null; }catch(e){}
+  window.__visionShotCb=function(dataUrl,name){
+    if(!dataUrl){ say('已取消选图'); return; }
+    var img=$('preview'); img.src=dataUrl; img.style.display='block';
+    say('图片已读取，正在识别二维码…');
+    setTimeout(function(){ decode(dataUrl); },50);
+  };
+
+  function decode(dataUrl){
+    try{
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var max=1400, w=img.width, h=img.height;
+          var scale=1; if(Math.max(w,h)>max){ scale=max/Math.max(w,h); }
+          w=Math.max(1,Math.round(w*scale)); h=Math.max(1,Math.round(h*scale));
+          var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+          var ctx=cv.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+          var d=ctx.getImageData(0,0,w,h);
+          var code=window.jsQR && window.jsQR(d.data,w,h);
+          var text=code && code.data ? code.data : '';
+          var got=parseUrl(text);
+          if(!got){ say('没识别到二维码，请换一张更清晰的截图（可裁剪到只剩二维码）','err'); return; }
+          sid=got;
+          $('confirm').disabled=!token;
+          say('已识别登录会话 '+sid.slice(0,8)+'…，点「确认登录」完成','ok');
+        }catch(e){ say('识别失败：'+(e.message||e),'err'); }
+      };
+      img.onerror=function(){ say('图片加载失败','err'); };
+      img.src=dataUrl;
+    }catch(e){ say('识别异常：'+(e.message||e),'err'); }
+  }
+
+  $('parse').onclick=function(){
+    var got=parseUrl(($('code').value||'').trim());
+    if(!got){ say('没找到有效会话码，请确认复制的是完整的登录链接','err'); return; }
+    sid=got;
+    $('confirm').disabled=!token;
+    say('已读取会话码 '+sid.slice(0,8)+'…，点「确认登录」完成','ok');
+  };
+
+  $('pick').onclick=function(){
+    if(window.STZB && window.STZB.pickImageForVision) window.STZB.pickImageForVision();
+    else say('当前客户端不支持选图，请升级到最新版','err');
+  };
+
+  $('confirm').onclick=function(){
+    if(!sid||!token) return;
+    $('confirm').disabled=true;
+    say('确认中…');
+    fetch(origin+'/api/platform/qrlogin/confirm',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body:JSON.stringify({sid:sid})
+    }).then(function(r){return r.json().then(function(d){return {s:r.status,d:d};});})
+      .then(function(x){
+        if(x.d && x.d.ok){
+          say('登录已确认，请回到电脑/网页完成登录。','ok');
+        }else{
+          say((x.d && x.d.error)||'确认失败','err');
+          $('confirm').disabled=false;
+        }
+      }).catch(function(e){ say('网络错误：'+e.message,'err'); $('confirm').disabled=false; });
+  };
+
+  $('back').onclick=function(){
+    try{
+      if(prevCb) window.__visionShotCb=prevCb;
+      else delete window.__visionShotCb;
+    }catch(e){}
+    try{ history.back(); }catch(e){}
+    try{ location.href='app.html'; }catch(e){}
+  };
+})();
+</script>
+</body>
+</html>

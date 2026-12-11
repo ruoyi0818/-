@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#f6faf8" />
+<title>联合指挥系统</title>
+<style>
+/* ==========================================================================
+   联合指挥系统 · 安卓外壳（2026-11-22 重做）
+   白色 + 淡绿。主页为大图启动器，左滑呼出二级页（全部功能入口）。
+   功能页不在这里实现 —— 直接整页加载本站同一份网页，保证与网页端一模一样。
+   ========================================================================== */
+:root{
+  --paper:#f6faf8; --paper2:#eef5f1; --card:#ffffff;
+  --line:#e2ece7; --line2:#d3e2db;
+  --ink:#16211d; --ink2:#3e4f48; --sub:#66766f; --sub2:#93a29b;
+  --brand:#3fbf8f; --brand-d:#2b8f69; --brand-dd:#1f6f52;
+  --brand-l:#e7f8ef; --brand-l2:#d3f2e3;
+  --warn:#e0a04a; --bad:#e4695c; --ok:#3fbf8f;
+  --shadow:0 8px 24px rgba(24,64,48,.08);
+  --shadow2:0 2px 8px rgba(24,64,48,.06);
+  --r:18px;
+  --safe-b:env(safe-area-inset-bottom, 0px);
+  --safe-t:env(safe-area-inset-top, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  background:var(--paper);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+  font-size:15px;line-height:1.5;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input{font-family:inherit}
+#app{position:fixed;inset:0;display:block}
+.pg{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;background:var(--paper)}
+.pg.on{display:flex}
+
+/* ---------------- 主页 ---------------- */
+.hero{position:relative;flex:0 0 auto;height:46vh;min-height:250px;max-height:430px;overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}
+.hero::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.10) 26%,rgba(246,250,248,0) 58%,rgba(246,250,248,.92) 92%,var(--paper) 100%);
+}
+.hero-top{position:absolute;z-index:2;left:0;right:0;top:0;padding:calc(var(--safe-t) + 14px) 16px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{
+  width:38px;height:38px;border-radius:12px;flex:0 0 38px;
+  background:linear-gradient(160deg,#ffffff,#e9f7f0);border:1px solid rgba(63,191,143,.34);
+  box-shadow:0 4px 12px rgba(43,143,105,.14);display:grid;place-items:center;color:var(--brand-d);
+}
+.brand-mark svg{width:20px;height:20px}
+.brand-txt{min-width:0}
+.brand-txt b{display:block;font-size:15px;letter-spacing:.4px;color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-txt i{display:block;font-style:normal;font-size:9.5px;letter-spacing:2.2px;color:var(--brand-d);opacity:.85}
+.hstat{
+  display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 12px;border-radius:999px;
+  font-size:12px;font-weight:600;background:rgba(255,255,255,.88);border:1px solid rgba(63,191,143,.32);
+  color:var(--brand-dd);backdrop-filter:blur(8px);box-shadow:var(--shadow2);
+}
+.hstat .dot{width:7px;height:7px;border-radius:50%;background:var(--sub2)}
+.hstat.live .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(63,191,143,.18)}
+.hstat.warn .dot{background:var(--warn)}
+.hero-bot{position:absolute;z-index:2;left:16px;right:16px;bottom:12px}
+.hero-tip{font-size:12.5px;color:var(--brand-dd);letter-spacing:.3px;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.9)}
+.hero-sub{font-size:11.5px;color:var(--sub);margin-top:3px}
+
+.sheet{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px calc(84px + var(--safe-b))}
+.sheet::-webkit-scrollbar{display:none}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 9px}
+.sec-h b{font-size:13.5px;letter-spacing:.3px}
+.sec-h span{font-size:11.5px;color:var(--sub2)}
+
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qk{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 6px 9px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:var(--shadow2);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.qk:active{transform:scale(.955);box-shadow:none}
+.qk-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--brand-l);color:var(--brand-dd)}
+.qk-ic svg{width:17px;height:17px}
+.qk-lb{font-size:11px;color:var(--ink2);text-align:center;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+.statcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow2)}
+.statrow{display:flex;gap:10px}
+.statcell{flex:1;min-width:0}
+.statcell .k{font-size:11px;color:var(--sub2);letter-spacing:.2px}
+.statcell .v{font-size:19px;font-weight:700;color:var(--brand-dd);font-variant-numeric:tabular-nums;margin-top:1px}
+.statcell .v small{font-size:11px;color:var(--sub);font-weight:500;margin-left:2px}
+.statline{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line2)}
+.chip{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--paper2);color:var(--sub);border:1px solid var(--line)}
+.chip b{color:var(--brand-dd);font-variant-numeric:tabular-nums}
+
+.notice{display:flex;align-items:center;gap:10px;background:linear-gradient(100deg,#f0fbf5,#ffffff);border:1px solid var(--brand-l2);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow2)}
+.notice-ic{width:26px;height:26px;border-radius:9px;background:var(--brand-l);display:grid;place-items:center;color:var(--brand-d);flex:0 0 26px}
+.notice-ic svg{width:14px;height:14px}
+.notice-tx{flex:1;min-width:0}
+.notice-tx b{display:block;font-size:12.5px;color:var(--ink)}
+.notice-tx span{display:block;font-size:11px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.fabbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(10px + var(--safe-b));
+  display:flex;align-items:center;gap:10px;
+  background:linear-gradient(180deg,rgba(246,250,248,0),rgba(246,250,248,.92) 40%,var(--paper) 100%);
+}
+.mainbtn{
+  flex:1;height:52px;border-radius:16px;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,var(--brand) 0%,#54cfa0 48%,var(--brand-d) 100%);
+  color:#fff;font-size:16px;font-weight:700;letter-spacing:1.2px;
+  box-shadow:0 10px 22px rgba(43,143,105,.30), inset 0 1px 0 rgba(255,255,255,.34);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .12s ease, filter .12s ease;
+}
+.mainbtn:active{transform:scale(.978);filter:brightness(.97)}
+.mainbtn.stop{background:linear-gradient(120deg,#ef8b72,#e4695c);box-shadow:0 10px 22px rgba(228,105,92,.28), inset 0 1px 0 rgba(255,255,255,.3)}
+.mainbtn svg{width:19px;height:19px}
+.menubtn{
+  width:52px;height:52px;border-radius:16px;flex:0 0 52px;background:var(--card);border:1px solid var(--line);
+  display:grid;place-items:center;color:var(--ink2);box-shadow:var(--shadow2);transition:transform .12s ease;
+}
+.menubtn:active{transform:scale(.94)}
+.menubtn svg{width:21px;height:21px}
+
+/* ---------------- 内页通用 ---------------- */
+.fbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  padding:calc(var(--safe-t) + 6px) 10px 6px;background:var(--paper);border-bottom:1px solid var(--line);
+}
+.fbar .fbtn{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--ink2);background:var(--card);border:1px solid var(--line)}
+.fbar .fbtn:active{background:var(--paper2)}
+.fbar .fbtn svg{width:17px;height:17px}
+.fbar .ftt{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sub{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--safe-t) + 12px) 14px calc(20px + var(--safe-b))}
+.sub::-webkit-scrollbar{display:none}
+.subhead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.subhead h3{margin:0;font-size:18px;letter-spacing:.4px}
+.subhead .back{width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2)}
+.subhead .back svg{width:16px;height:16px}
+
+.blk{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow2);margin-bottom:12px}
+.blk h5{margin:0 0 10px;font-size:13px;color:var(--sub);font-weight:650;letter-spacing:.4px;display:flex;align-items:center;justify-content:space-between}
+.kv{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--sub);flex:0 0 auto}
+.kv .v{color:var(--ink);text-align:right;word-break:break-all;font-variant-numeric:tabular-nums}
+.kv .v.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:650}
+.pill.ok{background:var(--brand-l);color:var(--brand-dd)}
+.pill.no{background:#f6ecea;color:#b4544a}
+.pill.wt{background:#fdf3e3;color:#a3732a}
+.logbox{
+  background:#0f1a16;border-radius:14px;padding:12px;max-height:46vh;overflow:auto;
+  font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.65;color:#c8ded4;
+  white-space:pre-wrap;word-break:break-all;
+}
+.logbox::-webkit-scrollbar{width:5px}
+.logbox::-webkit-scrollbar-thumb{background:#2e4a3f;border-radius:4px}
+.rowbtn{display:flex;gap:10px;margin-top:4px}
+.rowbtn .btn2{flex:1;text-align:center}
+.linp{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:14px;text-align:center}
+.lhint{margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--ink3,#8a8a8a)}
+.lrow{margin-top:8px;padding:9px 11px;border-radius:11px;background:#f7faf5;border:1px solid rgba(0,0,0,.07)}
+.lwho{font-size:12.5px;font-weight:600;color:#1f3d2b}
+.lh{margin-top:3px;font-size:12px;color:#555;line-height:1.5}
+.lempty{padding:6px 0;font-size:12.5px;line-height:1.7;color:#8a8a8a}
+.ldump{margin:10px 0 0;padding:9px 10px;max-height:190px;overflow:auto;border-radius:11px;
+  background:#f4f7f2;border:1px solid rgba(0,0,0,.07);font-family:ui-monospace,Menlo,monospace;
+  font-size:10.5px;line-height:1.55;color:#41503f;white-space:pre-wrap;word-break:break-all}
+.ldump b{color:#1f6b4a}
+.btn2{padding:10px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line2);color:var(--ink2);font-size:13px;font-weight:600}
+.btn2.pri{background:var(--brand);border-color:var(--brand-d);color:#fff;box-shadow:0 6px 14px rgba(43,143,105,.22)}
+.btn2:active{transform:scale(.97)}
+
+/* ---------------- 抽屉 ---------------- */
+.mask{position:fixed;inset:0;background:rgba(16,40,32,.42);opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:40;backdrop-filter:blur(2px)}
+.mask.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;bottom:0;left:0;width:86%;max-width:400px;z-index:41;background:var(--paper);
+  display:flex;flex-direction:column;transform:translateX(-102%);
+  transition:transform .26s cubic-bezier(.32,.72,.28,1);
+  box-shadow:14px 0 40px rgba(16,40,32,.16);padding-top:var(--safe-t);
+}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:16px 16px 12px;display:flex;align-items:center;gap:11px}
+.dhead .dm{width:40px;height:40px;border-radius:13px;background:linear-gradient(160deg,#fff,#e9f7f0);border:1px solid rgba(63,191,143,.3);display:grid;place-items:center;color:var(--brand-d);flex:0 0 40px}
+.dhead .dm svg{width:19px;height:19px}
+.dhead .dt{flex:1;min-width:0}
+.dhead .dt b{display:block;font-size:14.5px}
+.dhead .dt span{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhead .dx{width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--sub)}
+.dhead .dx svg{width:15px;height:15px}
+.dsearch{
+  height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+  padding:0 12px 0 34px;font-size:13.5px;color:var(--ink);outline:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2393a29b' stroke-width='2.2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>");
+  background-repeat:no-repeat;background-position:12px 50%;
+}
+#dSearch{margin:0 16px 10px}
+.dsearch::placeholder{color:var(--sub2)}
+.dlist{flex:1;min-height:0;overflow-y:auto;padding:0 12px calc(16px + var(--safe-b))}
+.dlist::-webkit-scrollbar{display:none}
+.dgrp{font-size:11px;color:var(--sub2);letter-spacing:1px;padding:12px 6px 6px;font-weight:650}
+.di{
+  display:flex;align-items:center;gap:11px;padding:11px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);margin-bottom:7px;
+  transition:background .12s ease, transform .12s ease;
+}
+.di:active{background:var(--brand-l);transform:scale(.99)}
+.di .di-i{width:30px;height:30px;border-radius:10px;background:var(--brand-l);color:var(--brand-dd);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 30px;font-variant-numeric:tabular-nums}
+.di .di-t{flex:1;min-width:0;font-size:13.8px;color:var(--ink)}
+.di .di-s{font-size:10.5px;color:var(--sub2);flex:0 0 auto}
+.di .di-a{color:var(--sub2);flex:0 0 auto}
+.di .di-a svg{width:14px;height:14px}
+.dempty{text-align:center;color:var(--sub2);font-size:12.5px;padding:36px 0}
+.dfoot{padding:10px 16px calc(14px + var(--safe-b));border-top:1px solid var(--line);display:flex;gap:9px}
+.dfoot .btn2{flex:1;text-align:center;font-size:12.5px;padding:9px 8px}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translate(-50%,10px);
+  background:rgba(22,33,29,.92);color:#eaf6f0;font-size:13px;padding:10px 16px;border-radius:12px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:82vw;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ================= 主页 ================= -->
+  <section class="pg on" id="pgHome">
+    <div class="hero">
+      <img src="home-bg.jpg" alt="" />
+      <div class="hero-top">
+        <div class="brand">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>
+          </span>
+          <span class="brand-txt"><b>联合指挥系统</b><i>ALLIANCE OPS</i></span>
+        </div>
+        <button class="hstat" id="hStat"><span class="dot"></span><span id="hStatTx">未启动</span></button>
+      </div>
+      <div class="hero-bot">
+        <div class="hero-tip">抓包 · 分析 · 指挥</div>
+        <div class="hero-sub" id="heroSub">正在读取本机状态…</div>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="sec-h"><b>快捷入口</b><span>全部功能在左侧菜单</span></div>
+      <div class="quick" id="quick"></div>
+
+      <div class="sec-h"><b>本机抓包</b><span id="capSub">—</span></div>
+      <div class="statcard">
+        <div class="statrow">
+          <div class="statcell"><div class="k">已入库</div><div class="v" id="sTotal">0<small>条</small></div></div>
+          <div class="statcell"><div class="k">战报</div><div class="v" id="sBattle">0<small>条</small></div></div>
+          <div class="statcell"><div class="k">队伍</div><div class="v" id="sTeam">0<small>条</small></div></div>
+        </div>
+        <div class="statline" id="sChips"></div>
+      </div>
+
+      <div class="sec-h"><b>站点</b><span id="siteTx">—</span></div>
+      <div class="notice" id="noticeBox">
+        <span class="notice-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2z"/><path d="M18 16V11a6 6 0 1 0-12 0v5l-2 2h16z"/></svg>
+        </span>
+        <span class="notice-tx"><b>功能页直连本站</b><span id="nBody">点任意入口即打开与网页端完全一致的功能页</span></span>
+      </div>
+    </div>
+
+    <div class="fabbar">
+      <button class="mainbtn" id="capBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h6l-1 8 9-12h-6l1-8z"/></svg>
+        <span id="capBtnTx">开始抓包</span>
+      </button>
+      <button class="menubtn" id="menuBtn" aria-label="全部功能">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= 本机数据（离线可看） ================= -->
+  <section class="pg" id="pgLocal">
+    <div class="fbar">
+      <button class="fbtn" data-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div class="ftt">本机数据</div>
+      <button class="fbtn" id="lReload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
+    <div class="sub" style="padding-top:10px">
+      <input class="dsearch" id="lSearch" placeholder="搜索已抓到的内容（武将 / 坐标 / 同盟）" style="width:100%;margin:0 0 10px" />
+      <div class="statline" id="lChips" style="margin:0 0 10px;padding:0;border:0"></div>
+      <div class="blk">
+        <h5>最近抓到的内容<span id="lCount" style="font-weight:500;color:var(--sub2)">—</span></h5>
+        <div id="lList" style="font-size:12.5px;color:var(--sub);line-height:1.8">—</div>
+      </div>
+      <div class="blk">
+        <h5>说明</h5>
+        <div style="font-size:12.5px;color:var(--sub);line-height:1.85">
+          这里读的是本机已入库的原始数据，断网也能看。<br>
+          要看分析、报表、沙盘这些，请回主页点功能入口 —— 那些页面与网页端是同一份，需要联网。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 抓包 ================= -->
+  <section class="pg" id="pgCap">
+    <div class="sub">
+      <div class="subhead">
+        <button class="back" data-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h3>抓包</h3>
+        <span class="pill" id="capPill" style="margin-left:auto">—</span>
+      </div>
+
+      <div class="blk">
+        <h5>运行状态<span id="capRunTx" style="font-weight:500;color:var(--sub2)">—</span></h5>
+        <div class="kv"><span class="k">抓包服务</span><span class="v" id="cAlive">—</span></div>
+        <div class="kv"><span class="k">累计入库</span><span class="v" id="cTotal">—</span></div>
+        <div class="kv"><span class="k">运行模式</span><span class="v" id="cMode">—</span></div>
+        <div class="kv"><span class="k">上报站点</span><span class="v mono" id="cSite">—</span></div>
+        <div class="kv"><span class="k">账号</span><span class="v" id="cUser">—</span></div>
+        <div class="rowbtn" style="margin-top:12px">
+          <button class="btn2 pri" id="capToggle">开始抓包</button>
+          <button class="btn2" id="capClear">清空本机</button>
+        </div>
+      </div>
+
+      <div class="blk">
+        <h5>分类型统计</h5>
+        <div class="statline" id="capChips" style="margin-top:0;padding-top:0;border-top:0"></div>
+      </div>
+
+      <div class="blk">
+        <h5>最近抓到的内容<span id="capRefresh" style="font-weight:500;color:var(--brand-d)">刷新</span></h5>
+        <div id="capRecent" style="font-size:12.5px;color:var(--sub);line-height:1.9">—</div>
+      </div>
+
+      <div class="blk">
+        <h5>说明</h5>
+        <div style="font-size:12.5px;color:var(--sub);line-height:1.85">
+          抓包会把游戏明文流量解密后入库，并实时上报到本站（和电脑端看同一份数据）。<br>
+          抓不到东西时，先到「诊断」看服务是否真的在跑、解码器有没有报错。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 诊断 ================= -->
+  <section class="pg" id="pgDiag">
+    <div class="sub">
+      <div class="subhead">
+        <button class="back" data-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h3>诊断</h3>
+      </div>
+
+      <div class="blk">
+        <h5>环境<span id="diagRefresh" style="font-weight:500;color:var(--brand-d)">刷新</span></h5>
+        <div class="kv"><span class="k">原生桥</span><span class="v" id="dBridge">—</span></div>
+        <div class="kv"><span class="k">服务存活</span><span class="v" id="dAlive">—</span></div>
+        <div class="kv"><span class="k">站点地址</span><span class="v mono" id="dSite">—</span></div>
+        <div class="kv"><span class="k">宿主页面</span><span class="v mono" id="dHost">—</span></div>
+        <div class="kv"><span class="k">本机数据</span><span class="v" id="dTotal">—</span></div>
+      </div>
+
+      <div class="blk">
+        <h5>日志<span id="diagCopy" style="font-weight:500;color:var(--brand-d)">复制全文</span></h5>
+        <div class="logbox" id="diagLog">加载中…</div>
+      </div>
+
+      <div class="blk">
+        <h5>常见的抓不到</h5>
+        <div style="font-size:12.5px;color:var(--sub);line-height:1.95">
+          · <b>服务存活=否</b>：VPN 授权没给，或系统把前台服务杀了 → 重开一次抓包<br>
+          · <b>日志里解码器报错</b>：游戏版本变了，解码表要更新<br>
+          · <b>入库一直是 0</b>：游戏没走代理（换网络 / 重连游戏）或证书没装<br>
+          · <b>入库有数但网页没数据</b>：上报失败，看「上报站点」是否可达、账号是否登录
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 我的 ================= -->
+  <section class="pg" id="pgMe">
+    <div class="sub">
+      <div class="subhead">
+        <button class="back" data-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h3>我的</h3>
+      </div>
+
+      <div class="blk">
+        <h5>账号</h5>
+        <div class="kv"><span class="k">登录状态</span><span class="v" id="mAuth">—</span></div>
+        <div class="kv"><span class="k">账号</span><span class="v" id="mUser">—</span></div>
+        <div class="kv"><span class="k">会员等级</span><span class="v" id="mLevel">—</span></div>
+        <div class="rowbtn" style="margin-top:12px">
+          <button class="btn2 pri" id="mLogin">登录 / 切换</button>
+          <button class="btn2" id="mLogout">退出登录</button>
+        </div>
+      </div>
+
+      <div class="blk">
+        <h5>关于</h5>
+        <div class="kv"><span class="k">外壳版本</span><span class="v">2026-11-22</span></div>
+        <div class="kv"><span class="k">功能页</span><span class="v">直连本站（与网页端同一份）</span></div>
+        <div class="kv"><span class="k">内嵌版本</span><span class="v" id="mWebVer">—</span></div>
+        <div class="rowbtn" style="margin-top:10px"><button class="btn2" id="mCheckUpd" type="button">检查更新</button></div>
+        <div class="kv" style="margin-top:8px"><span class="k">更新状态</span><span class="v" id="mUpdState">—</span></div>
+      </div>
+
+      <div class="blk">
+        <h5>维护</h5>
+        <div class="rowbtn">
+          <button class="btn2" id="mLocal">本机数据</button>
+          <button class="btn2" id="mDiag">打开诊断</button>
+        </div>
+      </div>
+
+      <div class="blk">
+        <h5>土地队伍</h5>
+        <div class="rowbtn">
+          <button class="btn2" id="mLand">按坐标查队伍</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pg" id="pgLand">
+    <div class="sub">
+      <div class="subhead">
+        <button class="back" data-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h3>土地队伍</h3>
+      </div>
+
+      <div class="blk">
+        <h5>点土地自动提醒</h5>
+        <div class="kv"><span class="k">展示方式</span><span class="v" id="lNotifyTx">—</span></div>
+        <div class="rowbtn" style="margin-top:12px">
+          <button class="btn2" id="lModeOff">关闭</button>
+          <button class="btn2" id="lModeNotify">系统通知</button>
+          <button class="btn2" id="lModeOverlay">悬浮窗</button>
+        </div>
+        <div id="lDispRow" style="display:none">
+          <div class="kv" style="margin-top:12px"><span class="k">悬浮窗形态</span><span class="v" id="lDispTx">—</span></div>
+          <div class="rowbtn" style="margin-top:8px">
+            <button class="btn2" id="lDispAuto">按需弹出</button>
+            <button class="btn2" id="lDispPin">持续显示</button>
+          </div>
+          <p class="lhint" style="margin-top:6px">按需弹出：点地才出现，约 9 秒自动收起。持续显示：常驻小窗，点地后原地更新；按住标题可拖动，按住右下角 ◢ 可调整大小，位置尺寸会记住。</p>
+        </div>
+        <div class="rowbtn" style="margin-top:8px">
+          <button class="btn2" id="lNotifyTest">发一条测试通知</button>
+        </div>
+        <p class="lhint">游戏内点地块时，数据端会补全这一格的队伍战法，并按你选的方式展示：
+          玩家、状态、武将及战法。悬浮窗只在本机显示，没识别到队伍时也会写明「无队伍或无数据」，
+          方便区分「没人」和「没生效」；首次选悬浮窗需授权系统悬浮窗权限，没授权会自动退回系统通知。
+          系统通知形态下没有队伍则不打扰。</p>
+      </div>
+
+      <div class="blk">
+        <h5>按坐标查</h5>
+        <div class="rowbtn">
+          <input class="linp" id="lX" type="number" inputmode="numeric" placeholder="X" />
+          <input class="linp" id="lY" type="number" inputmode="numeric" placeholder="Y" />
+          <button class="btn2 pri" id="lQuery">查询</button>
+        </div>
+        <div id="lResult"></div>
+      </div>
+
+      <div class="blk">
+        <h5>索引状态</h5>
+        <div class="kv"><span class="k">已索引格子</span><span class="v" id="lCells">—</span></div>
+        <div class="kv"><span class="k">队伍数</span><span class="v" id="lTeams">—</span></div>
+        <div class="kv"><span class="k">已推送</span><span class="v" id="lPushed">—</span></div>
+        <div class="kv"><span class="k">最近识别</span><span class="v" id="lCmd">—</span></div>
+        <div class="kv"><span class="k">最近一条</span><span class="v" id="lLast">—</span></div>
+        <div class="kv"><span class="k">最近出征</span><span class="v" id="lMarch">—</span></div>
+      </div>
+
+      <div class="blk">
+        <h5>点击识别诊断</h5>
+        <div class="kv"><span class="k">上行段数</span><span class="v" id="lUpF">—</span></div>
+        <div class="kv"><span class="k">已识别点击</span><span class="v" id="lUpH">—</span></div>
+        <div class="kv"><span class="k">已推送（有队伍）</span><span class="v" id="lUpM">—</span></div>
+        <div class="rowbtn" style="margin-top:10px">
+          <button class="btn2" id="lDump">刷新诊断</button>
+          <button class="btn2" id="lDumpCopy">复制样本</button>
+        </div>
+        <div class="rowbtn" style="margin-top:8px">
+          <button class="btn2" id="lDumpClear">清空诊断</button>
+        </div>
+        <pre class="ldump" id="lDumpBox">点了地却没弹提醒时，先点「刷新诊断」：这里会列出最近的上行小包。点地请求解出来就是 [x,y]，行尾标「候选」的就是识别到的格子。</pre>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ================= 抽屉：全部功能 ================= -->
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="dhead">
+    <span class="dm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>
+    </span>
+    <span class="dt"><b>全部功能</b><span id="dSub">与网页端入口一致</span></span>
+    <button class="dx" id="dClose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <input class="dsearch" id="dSearch" placeholder="搜索功能，如 战报 / 队伍 / 沙盘" />
+  <div class="dlist" id="dList"></div>
+  <div class="dfoot">
+    <button class="btn2" id="dHome">回到主页</button>
+    <button class="btn2" id="dLocal">本机数据</button>
+  </div>
+</aside>
+
+<div id="toast"></div>
+
+<script>
+const ENTRIES = [
+  {i:"01",n:"主页",s:"主页",v:"home",p:"",g:"总览"},
+  {i:"02",n:"同盟数据管理器",s:"数据",v:"tool",p:"dashboard",g:"功能"},
+  {i:"03",n:"数据看板",s:"看板",v:"tool",p:"allianceBoard",g:"功能"},
+  {i:"04",n:"同盟管理工具",s:"工具",v:"tool",p:"allianceTool",g:"功能"},
+  {i:"05",n:"战斗模拟器",s:"模拟",v:"simulator",p:"",g:"功能"},
+  {i:"06",n:"战场沙盘",s:"沙盘",v:"tool",p:"sandbox",g:"功能"},
+  {i:"07",n:"战报分析",s:"分析",v:"tool",p:"analysis",g:"功能"},
+  {i:"08",n:"队伍查询",s:"查询",v:"tool",p:"teamQuery",g:"功能"},
+  {i:"09",n:"全服队伍概览",s:"全服",v:"tool",p:"serverTeams",g:"功能"},
+  {i:"10",n:"监视器",s:"监视",v:"tool",p:"monitor",g:"功能"},
+  {i:"11",n:"实报比对",s:"比对",v:"tool",p:"compare",g:"功能"},
+  {i:"12",n:"联合指挥 · 频道",s:"频道",v:"tool",p:"command",g:"功能"},
+  {i:"13",n:"铺路管理",s:"铺路",v:"tool",p:"road",g:"功能"},
+  {i:"14",n:"成员档案",s:"档案",v:"tool",p:"memberFile",g:"功能"},
+  {i:"15",n:"论坛",s:"论坛",v:"tool",p:"forum",g:"功能"},
+  {i:"16",n:"知识库",s:"知识",v:"tool",p:"knowledge",g:"功能"},
+  {i:"17",n:"拍卖行宝物",s:"宝物",v:"tool",p:"baowu",g:"功能"},
+  {i:"18",n:"坐标面板披露",s:"坐标",v:"tool",p:"home",g:"功能"},
+  {i:"19",n:"战场监控",s:"战场",v:"tool",p:"battlefield",g:"功能"},
+  {i:"20",n:"战场执行",s:"执行",v:"tool",p:"battlefieldExec",g:"功能"},
+  {i:"21",n:"下载工具",s:"下载",v:"tool",p:"downloads",g:"功能"},
+  {i:"22",n:"个人数据",s:"个人",v:"tool",p:"myStats",g:"功能"},
+  {i:"23",n:"个人资料",s:"资料",v:"profile",p:"",g:"账号"},
+  {i:"24",n:"逻辑编辑器",s:"逻辑",v:"tool",p:"logicEditor",g:"功能"},
+  {i:"25",n:"订阅",s:"订阅",v:"tool",p:"subscribe",g:"功能"},
+  {i:"26",n:"反馈",s:"反馈",v:"tool",p:"feedback",g:"功能"},
+  {i:"27",n:"系统设置",s:"设置",v:"tool",p:"settings",g:"功能"},
+  {i:"抽",n:"抽卡记录",s:"抽卡",v:"tool",p:"gacha",g:"功能"},
+  {i:"教",n:"教程",s:"教程",v:"tool",p:"tutorial",g:"功能"},
+  {i:"增",n:"增值中心",s:"增值",v:"tool",p:"valueAdded",g:"功能"},
+  {i:"土",n:"土地队伍",s:"土地",v:"land",p:"",g:"功能"},
+  {i:"28",n:"联系站长",s:"站长",v:"contact",p:"",g:"功能"},
+  {i:"29",n:"后台管理",s:"后台",v:"admin",p:"",g:"账号"},
+  {i:"·",n:"数据库管理",s:"",v:"tool",p:"dataDb",g:"报表统计"},
+  {i:"·",n:"同盟开荒检测",s:"",v:"tool",p:"rank1",g:"报表统计"},
+  {i:"·",n:"同盟成员信息",s:"",v:"tool",p:"rank",g:"报表统计"},
+  {i:"·",n:"同盟各分组武勋排名",s:"",v:"tool",p:"groupWu",g:"报表统计"},
+  {i:"·",n:"开荒本盟上榜名单",s:"",v:"tool",p:"develop",g:"报表统计"},
+  {i:"·",n:"攻城战报/土地战报",s:"",v:"tool",p:"war",g:"报表统计"},
+  {i:"·",n:"同盟战报[玩家]",s:"",v:"tool",p:"battle",g:"报表统计"},
+  {i:"·",n:"玩家胜率",s:"",v:"tool",p:"playerWin",g:"报表统计"},
+  {i:"·",n:"队伍胜率",s:"",v:"tool",p:"teamWin",g:"报表统计"},
+  {i:"·",n:"阵容对位",s:"",v:"tool",p:"lineup",g:"报表统计"},
+  {i:"·",n:"战报统计中心",s:"",v:"tool",p:"analyticsCenter",g:"报表统计"},
+  {i:"·",n:"考勤工具",s:"",v:"tool",p:"attend",g:"报表统计"},
+];
+
+/* ================================ 基础工具 ================================ */
+var HAS_BRIDGE = (typeof STZB !== 'undefined' && STZB && typeof STZB.getStatus === 'function');
+function B(fn) {
+  if (!HAS_BRIDGE || typeof STZB[fn] !== 'function') return null;
+  try { return STZB[fn].apply(STZB, Array.prototype.slice.call(arguments, 1)); } catch (e) { return null; }
+}
+function jparse(s, dflt) { try { var v = JSON.parse(s); return v == null ? dflt : v; } catch (e) { return dflt; } }
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+var toastTimer = null;
+function say(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2000);
+}
+
+/* ================================ 站点地址 ================================ */
+var SHELL_VER = '20261122e';   // 外壳版本：改了外壳 / 需要破网页缓存时递增
+var DEFAULT_SITE = 'http://127.0.0.1:0';
+function httpBase(u) {
+  u = String(u || '').trim().replace(/\/+$/, '');
+  if (!u) return '';
+  if (u.indexOf('ws://') === 0) return 'http://' + u.slice(5);
+  if (u.indexOf('wss://') === 0) return 'https://' + u.slice(6);
+  return u;
+}
+var SITE = (function () {
+  // 调试用：shell.html?site=http://127.0.0.1:3000
+  try {
+    var ov = new URLSearchParams(location.search).get('site');
+    if (ov) return httpBase(ov);
+  } catch (e) {}
+  var b = httpBase(B('serverBase'));
+  if (!b) { var st = jparse(B('getStatus'), {}); b = httpBase(st.serverUrl); }
+  return b || DEFAULT_SITE;
+})();
+
+/* ================================ 页面切换 ================================ */
+var curPage = 'pgHome';
+function show(id) {
+  var all = document.querySelectorAll('.pg');
+  for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i].id === id);
+  curPage = id;
+  if (id === 'pgCap') renderCap();
+  else if (id === 'pgDiag') renderDiag();
+  else if (id === 'pgMe') renderMe();
+  else if (id === 'pgLocal') renderLocal($('lSearch').value.trim());
+  else if (id === 'pgLand') renderLand();
+}
+
+/* ================================ 快捷入口 ================================ */
+var QUICK_KEYS = ['dashboard', 'analysis', 'teamQuery', 'sandbox', 'memberFile', 'rank', 'battle', 'gacha'];
+var QICONS = {
+  dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  analysis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>',
+  teamQuery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg>',
+  sandbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>',
+  compare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M12 3v18"/></svg>',
+  memberFile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
+  rank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  battle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 6.5 21 18v3h-3L6.5 9.5"/></svg>',
+  gacha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+};
+function findEntryByPage(p) {
+  for (var i = 0; i < ENTRIES.length; i++) if (ENTRIES[i].p === p) return ENTRIES[i];
+  return null;
+}
+function findEntryByView(v) {
+  for (var i = 0; i < ENTRIES.length; i++) if (ENTRIES[i].v === v) return ENTRIES[i];
+  return null;
+}
+function renderQuick() {
+  var html = '';
+  QUICK_KEYS.forEach(function (key) {
+    var e = findEntryByPage(key);
+    if (!e) return;
+    html += '<button class="qk" data-q="' + esc(key) + '">' +
+      '<span class="qk-ic">' + (QICONS[key] || QICONS.dashboard) + '</span>' +
+      '<span class="qk-lb">' + esc(e.n) + '</span></button>';
+  });
+  $('quick').innerHTML = html;
+}
+
+/* ================================ 打开功能页（整页导航） ================================ */
+function openEntry(e) {
+  if (!e) return;
+  closeDrawer();
+  if (e.v === 'home') { show('pgHome'); return; }
+  if (e.v === 'land') { show('pgLand'); return; }
+  var qs = 'embed=android';
+  /* page 与 view 都带上：网页端 switchPage 只负责切 page-section，
+     切视图（toolView/adminView…）要靠 nav-slot 点击或 showView。
+     入口被权限隐藏时网页端会走 showView+switchPage 兜底，需要 view 才能切对。 */
+  if (e.p) qs += '&page=' + encodeURIComponent(e.p) + '&view=' + encodeURIComponent(e.v || 'tool');
+  else if (e.v) qs += '&view=' + encodeURIComponent(e.v);
+  location.href = SITE + '/index.html?' + qs + '&_v=' + SHELL_VER;
+}
+function openSiteAuth() {
+  location.href = SITE + '/index.html?embed=android&auth=login&_v=' + SHELL_VER;
+}
+
+/* ================================ 土地队伍 ================================ */
+var TROOP_TX = { '骑': '骑兵', '步': '步兵', '弓': '弓兵', '器': '器械' };
+function fmtSec(s) {
+  s = Number(s) || 0;
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  if (h > 0) return h + '时' + m + '分';
+  if (m > 0) return m + '分' + (s % 60) + '秒';
+  return s + '秒';
+}
+function renderLand() {
+  var st = jparse(B('landStats'), {}) || {};
+  var rawMode = B('getLandPushMode');
+  var mode = (typeof rawMode === 'string' && rawMode) ? rawMode : (st.enabled === false ? 'off' : 'notify');
+  var MODE_TX = {
+    off: '已关闭',
+    notify: '系统通知：点地后弹通知栏（无队伍不打扰）',
+    overlay: '系统悬浮窗'
+  };
+  var dispRaw = B('getLandPushDisplay');
+  var disp = (dispRaw === 'pin') ? 'pin' : 'auto';
+  var MODE_BTN = { off: 'lModeOff', notify: 'lModeNotify', overlay: 'lModeOverlay' };
+  if (mode === 'overlay') {
+    $('lNotifyTx').textContent = disp === 'pin'
+      ? '系统悬浮窗 · 持续显示：常驻小窗，点地后原地更新'
+      : '系统悬浮窗 · 按需弹出：点地后弹卡片，约 9 秒自动收起';
+  } else {
+    $('lNotifyTx').textContent = MODE_TX[mode] || MODE_TX.notify;
+  }
+  for (var k in MODE_BTN) if ($(MODE_BTN[k])) $(MODE_BTN[k]).classList.toggle('pri', k === mode);
+  if ($('lDispRow')) $('lDispRow').style.display = (mode === 'overlay') ? '' : 'none';
+  if ($('lDispTx')) $('lDispTx').textContent = (disp === 'pin') ? '持续显示（可拖动/可拉大小）' : '按需弹出（约9秒收起）';
+  if ($('lDispAuto')) $('lDispAuto').classList.toggle('pri', disp === 'auto');
+  if ($('lDispPin')) $('lDispPin').classList.toggle('pri', disp === 'pin');
+  $('lCells').textContent = (st.cells || 0) + ' 格';
+  $('lTeams').textContent = (st.teams || 0) + ' 支';
+  $('lPushed').textContent = (st.pushed || 0) + ' 次';
+  $('lLast').textContent = st.last || '—';
+  $('lCmd').textContent = st.lastMode ? st.lastMode : '还没识别到点击';
+  if ($('lMarch')) $('lMarch').textContent = st.lastMarch || '—';
+  renderLandDiag();
+}
+
+var LAND_DUMP_TEXT = '';
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + 'B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + 'KB';
+  return (n / 1048576).toFixed(2) + 'MB';
+}
+function renderLandDiag() {
+  var d = jparse(B('landDump'), {}) || {};
+  var modes = d.modes || {}, hits = d.hits || {};
+  $('lUpF').textContent = (d.upFrames || 0) + ' 包 / ' + fmtBytes(d.upBytes || 0);
+  // modes = 解出来的点击次数（不管这格有没有队伍）；hits = 真正推送的次数（有队伍）
+  var nClick = modes['click'] || 0, nPush = hits['click'] || 0;
+  $('lUpH').textContent = nClick + ' 次';
+  $('lUpM').textContent = nPush + ' 次' + (nClick > 0 && nPush === 0 ? '（这格没抓到队伍）' : '');
+
+  var pk = d.pkts || [];
+  var lines = ['点地请求 = XOR 加密的 "[x,y]"，解出来能在行尾看到「候选 (x,y)」'];
+  if (!pk.length) {
+    lines.push('还没收到短上行包。确认「数据获取」已开启、游戏已登录，然后在游戏里点一块地再刷新。');
+  } else {
+    lines.push('最近 ' + pk.length + ' 条上行小包（新的在前）：');
+    for (var i = pk.length - 1, n = 0; i >= 0 && n < 12; i--, n++) {
+      var p = pk[i];
+      var cand = (p.cand || []).map(function (c) {
+        return '(' + c[0] + ',' + c[1] + ')' + c[2];
+      }).join(' ');
+      lines.push('· ' + p.len + 'B ' + String(p.hex || '').substring(0, 120));
+      if (cand) lines.push('    候选 ' + cand);
+    }
+  }
+  // 第二条线索：下行里出现「该格有队伍」的小帧 —— 上行认不出来时靠它定位
+  var dc = d.downCand || [];
+  if (dc.length) {
+    lines.push('');
+    lines.push('下行线索（' + dc.length + ' 条：含坐标且该格有队伍的小帧）');
+    for (var j = dc.length - 1, m = 0; j >= 0 && m < 8; j--, m++) {
+      var q = dc[j];
+      lines.push('· cmd#' + q.cmd + '  ' + q.size + 'B  (' + q.x + ',' + q.y + ')  队伍' + q.n + '支');
+    }
+  }
+  LAND_DUMP_TEXT = lines.join('\n');
+  $('lDumpBox').textContent = LAND_DUMP_TEXT;
+}
+
+var LAND_CB_SEQ = 0;
+window.__landCbMap = window.__landCbMap || {};
+window.__landCb = function (id, json) {
+  var f = (window.__landCbMap || {})[id];
+  if (f) { delete window.__landCbMap[id]; f(json); }
+};
+
+function landQuery() {
+  var x = parseInt($('lX').value, 10), y = parseInt($('lY').value, 10);
+  if (!isFinite(x) || !isFinite(y)) { say('请输入 X / Y'); return; }
+  var box = $('lResult');
+  box.innerHTML = '<div class="lempty">查询中…</div>';
+  var id = 'lq' + (++LAND_CB_SEQ);
+  window.__landCbMap[id] = function (json) {
+    renderLandRows(box, jparse(json, {}) || {});
+  };
+  // 服务器有全量队伍索引（抓包进程上报过去的），优先问它；桥方法不存在时退回本机
+  if (HAS_BRIDGE && typeof STZB.landQueryAsync === 'function') {
+    STZB.landQueryAsync(x, y, id);
+  } else {
+    renderLandRows(box, jparse(B('landTeams', x, y), {}) || {});
+  }
+}
+
+function renderLandRows(box, d) {
+  var rows = d.teams || [];
+  var head = '';
+  var pl = d.place || {};
+  var cl = d.cell || {};
+  if (pl && pl.name) {
+    head = '<div class="lhint">' + esc(pl.name)
+      + (pl.source === 'city' ? '（城池）' : (pl.source === 'fort' ? '（要塞）' : ''))
+      + (pl.governorName ? ' · 太守 ' + esc(pl.governorName) : '')
+      + (pl.ownerName ? ' · 主人 ' + esc(pl.ownerName) : '')
+      + (pl.hp != null && pl.hpMax ? ' · 耐久 ' + pl.hp + '/' + pl.hpMax : '')
+      + '</div>';
+  } else if (cl && cl.allyName) {
+    head = '<div class="lhint">归属 ' + esc(cl.allyName)
+      + (cl.ownerName ? ' · ' + esc(cl.ownerName) : '')
+      + (d.source === 'local' ? ' · 本机数据' : '') + '</div>';
+  }
+  if (!rows.length) {
+    box.innerHTML = head + '<div class="lempty">数据端还没识别到这格的队伍。只有数据获取期间路过 / 停留在这格的队伍才有记录。</div>';
+    return;
+  }
+  var html = head;
+  rows.forEach(function (t) {
+    var heroes = '';
+    var conf = String(t.rosterConfidence || '');
+    if ((t.heroes || []).length) {
+      heroes = t.heroes.map(function (h) {
+        var base = (h.name || '?') + (h.level ? 'Lv' + h.level : '')
+          + (h.troop ? '(' + (TROOP_TX[h.troop] || h.troop) + ')' : '');
+        var sk = (h.skills || []).map(function (s) {
+          return (s.name || '?') + (s.level ? '·Lv' + s.level : '');
+        }).join('、');
+        return base + '｜战法：' + (sk || '—');
+      }).join('<br>');
+      // 阵容来源要说清：游戏下发的不用标，速度指纹/兵种阵位都是推出来的
+      if (conf === 'troop-seat') heroes += '<br>（阵容按' + (t.rosterNote || '兵种阵位推断') + '）';
+      else if (conf === 'fingerprint') heroes += '<br>（阵容按' + (t.rosterNote || '速度指纹匹配') + '）';
+    } else if ((t.troopSeats || []).length) {
+      // 敌方队伍的武将游戏不下发，但阵位兵种是公开的。
+      // 🔴【2026-12-03】阵位是 {position,troop} 对象：直接 join('/') 会打出
+      // 「[object Object]/[object Object]」。必须取 troop（有阵位名就带上）。
+      heroes = t.troopSeats.map(function (s) {
+        if (s && typeof s === 'object') {
+          var name = s.troop || s.troopName || '';
+          return s.position ? (s.position + '：' + name) : name;
+        }
+        return String(s || '');
+      }).filter(function (x) { return !!x; }).join(' / ')
+        + (t.teamType ? '（' + t.teamType + '）' : '');
+    } else if ((t.troopTypes || []).length) {
+      heroes = t.troopTypes.join('') + '兵队';
+    } else {
+      heroes = '阵容未知（敌方武将不下发）';
+    }
+    // 【2026-12-03】把「在哪（本格驻守/正在赶来）、细分状态、哪个据点」一起显示，
+    // 以前只写一个 state，用户看不出这支队伍是驻守还是路过（「驻守信息显示不出来」）。
+    var sideTag = t.side === 'ours' ? '【我方】' : (t.side === 'enemy' ? '【敌方】' : '');
+    var bits = [];
+    if (t.dirLabel) bits.push(t.dirLabel);
+    if (t.stateDetail) bits.push(t.stateDetail);
+    if (t.pointName) bits.push(t.pointName);
+    if (t.demolish) bits.push('拆迁队');
+    if (t.spartan) bits.push('斯巴达');
+    if (t.remainSec > 0) bits.push('剩余' + fmtSec(t.remainSec));
+    html += '<div class="lrow"><div class="lwho">' + sideTag + esc(t.player || '未知玩家')
+      + (t.alliance ? '[' + esc(t.alliance) + ']' : '') + ' · ' + esc(t.state || '状态未知')
+      + (bits.length ? ' · ' + esc(bits.join(' · ')) : '')
+      + '</div><div class="lh">' + (heroes || '阵容未知').split('<br>').map(esc).join('<br>') + '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+/* 通知点进来 / 外部跳转用：直接定位到某格并查一次 */
+function openLandPage(x, y) {
+  show('pgLand');
+  if ($('lX')) $('lX').value = x;
+  if ($('lY')) $('lY').value = y;
+  landQuery();
+}
+function bindLand() {
+  if (!$('lQuery')) return;
+  $('lQuery').onclick = landQuery;
+  function chooseLandMode(mode, msg) {
+    var r = jparse(B('setLandPushMode', mode), {}) || {};
+    renderLand();
+    say(r.ok === false ? '设置失败，请重试' : msg);
+  }
+  $('lModeOff').onclick = function () { chooseLandMode('off', '已关闭点地提醒'); };
+  $('lModeNotify').onclick = function () { chooseLandMode('notify', '已切换为系统通知'); };
+  $('lModeOverlay').onclick = function () { chooseLandMode('overlay', '已切换为悬浮窗，按提示授权后生效'); };
+  function chooseLandDisp(d, msg) {
+    try {
+      var r = jparse(B('setLandPushDisplay', d), {}) || {};
+      renderLand();
+      say(r.ok === false ? '设置失败，请重试' : msg);
+    } catch (e) {
+      say('当前安装包不支持该选项，请更新客户端后再试');
+    }
+  }
+  if ($('lDispAuto')) $('lDispAuto').onclick = function () { chooseLandDisp('auto', '悬浮窗改为按需弹出'); };
+  if ($('lDispPin')) $('lDispPin').onclick = function () { chooseLandDisp('pin', '悬浮窗改为持续显示（可拖动、可拉大小）'); };
+  $('lNotifyTest').onclick = function () {
+    var r = jparse(B('landNotifyTest'), {}) || {};
+    say(r.ok ? '已发送测试通知' : ('发送失败：' + (r.error || '请检查通知权限')));
+  };
+  $('lDump').onclick = function () { renderLand(); say('已刷新诊断'); };
+  $('lDumpCopy').onclick = function () {
+    var txt = LAND_DUMP_TEXT;
+    if (!txt) { say('先点「刷新诊断」'); return; }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      say('已复制，可粘贴发回排查');
+    } catch (e) { say('复制失败，请长按文本手动复制'); }
+  };
+  $('lDumpClear').onclick = function () {
+    B('landDumpClear'); say('已清空诊断'); renderLand();
+  };
+}
+
+/* ================================ 抓包状态 ================================ */
+var STATUS = {}, STATS = {};
+var MODE_TX = { site: '直连站点', local: '本机模式' };
+
+function readStatus() {
+  var st = jparse(B('getStatus'), null);
+  if (st) STATUS = st;
+  var sc = jparse(B('getStats'), null);
+  if (sc) STATS = sc;
+  return STATUS;
+}
+function statTotal() {
+  var n = 0;
+  for (var k in STATS) if (Object.prototype.hasOwnProperty.call(STATS, k)) {
+    var v = Number(STATS[k]); if (isFinite(v)) n += v;
+  }
+  return n;
+}
+function pickStat(names) {
+  var n = 0;
+  names.forEach(function (name) {
+    for (var k in STATS) {
+      if (Object.prototype.hasOwnProperty.call(STATS, k) && k.toLowerCase().indexOf(name) >= 0) {
+        var v = Number(STATS[k]); if (isFinite(v)) n += v;
+      }
+    }
+  });
+  return n;
+}
+
+function paintHome() {
+  var st = readStatus();
+  var req = !!st.requested, run = !!st.running;
+  $('hStat').className = 'hstat' + (run ? ' live' : (req ? ' warn' : ''));
+  $('hStatTx').textContent = run ? '抓包中' : (req ? '启动中' : '未启动');
+
+  var btn = $('capBtn');
+  btn.classList.toggle('stop', run);
+  $('capBtnTx').textContent = run ? '停止抓包' : (req ? '启动中…' : '开始抓包');
+
+  var total = Number(st.total);
+  if (!isFinite(total)) total = statTotal();
+  $('sTotal').innerHTML = total + '<small>条</small>';
+  $('sBattle').innerHTML = pickStat(['battle', 'report']) + '<small>条</small>';
+  $('sTeam').innerHTML = pickStat(['team', 'march', 'troop']) + '<small>条</small>';
+  $('heroSub').textContent = SITE.replace(/^https?:\/\//, '') + (run ? ' · 互通中' : ' · 待启动');
+  $('siteTx').textContent = st.token ? '已登录' : '未登录';
+  $('capSub').textContent = '模式：' + (MODE_TX[st.mode] || st.mode || '—');
+
+  var chips = '';
+  Object.keys(STATS).sort(function (a, b) { return Number(STATS[b]) - Number(STATS[a]); }).slice(0, 6)
+    .forEach(function (k) { chips += '<span class="chip">' + esc(k) + ' <b>' + Number(STATS[k]) + '</b></span>'; });
+  $('sChips').innerHTML = chips || '<span class="chip">还没有抓到数据</span>';
+}
+
+function renderCap() {
+  var st = readStatus();
+  var run = !!st.running;
+  $('capPill').className = 'pill ' + (run ? 'ok' : (st.requested ? 'wt' : 'no'));
+  $('capPill').textContent = run ? '运行中' : (st.requested ? '启动中' : '未运行');
+  $('capRunTx').textContent = run ? '正常' : '未在运行';
+  $('cAlive').innerHTML = st.alive ? '<span class="pill ok">存活</span>' : '<span class="pill no">未存活</span>';
+  var total = Number(st.total); if (!isFinite(total)) total = statTotal();
+  $('cTotal').textContent = total + ' 条';
+  $('cMode').textContent = MODE_TX[st.mode] || st.mode || '—';
+  $('cSite').textContent = st.serverUrl || SITE;
+  $('cUser').textContent = st.siteUser || (st.token ? '已登录' : '未登录');
+  $('capToggle').textContent = run ? '停止抓包' : '开始抓包';
+  $('capToggle').className = 'btn2 ' + (run ? '' : 'pri');
+
+  var chips = '';
+  Object.keys(STATS).sort().forEach(function (k) {
+    chips += '<span class="chip">' + esc(k) + ' <b>' + Number(STATS[k]) + '</b></span>';
+  });
+  $('capChips').innerHTML = chips || '<span class="chip">暂无</span>';
+
+  var recent = jparse(B('getRecent', 8), []);
+  var html = '';
+  if (!recent || !recent.length) html = '还没有抓到内容';
+  else recent.forEach(function (r) {
+    var raw = String((r && r.raw) || '').replace(/\s+/g, ' ').slice(0, 120);
+    html += '<div style="padding:5px 0;border-bottom:1px dashed var(--line)">' +
+      '<span style="color:var(--sub2);font-size:11px">' + esc((r && r.ts) || '') + '</span><br>' +
+      '<span style="color:var(--ink2)">' + esc(raw) + '</span></div>';
+  });
+  $('capRecent').innerHTML = html;
+}
+
+function renderDiag() {
+  $('dBridge').innerHTML = HAS_BRIDGE ? '<span class="pill ok">已连接</span>' : '<span class="pill no">不可用</span>';
+  var st = readStatus();
+  $('dAlive').innerHTML = st.alive ? '<span class="pill ok">是</span>' : '<span class="pill no">否</span>';
+  $('dSite').textContent = SITE;
+  $('dHost').textContent = location.href.slice(0, 64);
+  var total = Number(st.total); if (!isFinite(total)) total = statTotal();
+  $('dTotal').textContent = total + ' 条';
+  var logs = jparse(B('getLogs', 120), []);
+  var box = $('diagLog');
+  if (!logs || !logs.length) { box.textContent = '没有日志（原生桥不可用时会这样）'; return; }
+  box.textContent = logs.join('\n');
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderMe() {
+  var st = readStatus();
+  var auth = window.__SITE_AUTH || null;
+  var logged = !!(st.token || auth);
+  $('mAuth').innerHTML = logged ? '<span class="pill ok">已登录</span>' : '<span class="pill no">未登录</span>';
+  $('mUser').textContent = st.siteUser || (auth && auth.username) || '—';
+  $('mLevel').textContent = (auth && auth.level) ? ('Lv.' + auth.level) : '—';
+  $('mWebVer').textContent = B('webVersion') || '—';
+}
+
+/* ================================ 本机数据（离线） ================================ */
+function renderLocal(kw) {
+  var recent = jparse(B('getAll', 60, 0), []);
+  var stats = jparse(B('getStats'), {}) || {};
+  var chips = '';
+  Object.keys(stats).sort().forEach(function (k) {
+    chips += '<span class="chip">' + esc(k) + ' <b>' + Number(stats[k]) + '</b></span>';
+  });
+  $('lChips').innerHTML = chips || '<span class="chip">本机还没有数据</span>';
+
+  kw = (kw || '').toLowerCase();
+  var rows = [];
+  (recent || []).forEach(function (r) {
+    var raw = String((r && r.raw) || '');
+    if (kw && raw.toLowerCase().indexOf(kw) < 0) return;
+    rows.push(r);
+  });
+  $('lCount').textContent = rows.length + ' / ' + ((recent && recent.length) || 0) + ' 条';
+  if (!rows.length) {
+    $('lList').innerHTML = (recent && recent.length) ? '没有匹配的内容' : '本机还没有抓到数据，先在主页开始抓包';
+    return;
+  }
+  var html = '';
+  rows.slice(0, 40).forEach(function (r) {
+    var raw = String((r && r.raw) || '').replace(/\s+/g, ' ');
+    var snippet = raw.length > 220 ? raw.slice(0, 220) + '…' : raw;
+    html += '<div style="padding:7px 0;border-bottom:1px dashed var(--line)">' +
+      '<div style="color:var(--sub2);font-size:11px;margin-bottom:2px">' + esc((r && r.ts) || '') +
+      (r && r.type ? ' · ' + esc(r.type) : '') + '</div>' +
+      '<div style="color:var(--ink2)">' + esc(snippet) + '</div></div>';
+  });
+  $('lList').innerHTML = html;
+}
+
+/* ================================ 抓包启停 ================================ */
+function toggleCapture() {
+  var st = readStatus();
+  if (st.running) { B('stopCapture'); say('已请求停止抓包'); }
+  else { B('startCapture'); say('正在启动数据获取，请在系统弹窗里允许 VPN；未登录将只获取战报与行军数据'); }
+  setTimeout(function () {
+    paintHome();
+    if (curPage === 'pgCap') renderCap();
+  }, 900);
+}
+
+/* ================================ 抽屉 ================================ */
+function openDrawer() {
+  $('mask').classList.add('on');
+  $('drawer').classList.add('on');
+  renderList($('dSearch').value.trim());
+}
+function closeDrawer() {
+  $('mask').classList.remove('on');
+  $('drawer').classList.remove('on');
+}
+var GRP_ORDER = ['总览', '功能', '报表统计', '账号'];
+function renderList(kw) {
+  var html = '', shown = 0;
+  kw = (kw || '').toLowerCase();
+  GRP_ORDER.forEach(function (g) {
+    var one = '';
+    ENTRIES.forEach(function (e) {
+      if ((e.g || '功能') !== g) return;
+      if (e.n === '主页') return;
+      if (kw && e.n.toLowerCase().indexOf(kw) < 0 && String(e.s || '').toLowerCase().indexOf(kw) < 0) return;
+      one += '<button class="di" data-p="' + esc(e.p) + '" data-v="' + esc(e.v) + '">' +
+        '<span class="di-i">' + esc(e.i) + '</span>' +
+        '<span class="di-t">' + esc(e.n) + '</span>' +
+        '<span class="di-s">' + esc(e.s) + '</span>' +
+        '<span class="di-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>' +
+        '</button>';
+    });
+    if (!one) return;
+    shown++;
+    html += '<div class="dgrp">' + esc(g) + '</div>' + one;
+  });
+  $('dList').innerHTML = shown ? html : '<div class="dempty">没有匹配的功能</div>';
+}
+
+/* ================================ 事件绑定 ================================ */
+function bind() {
+  $('menuBtn').onclick = openDrawer;
+  $('mask').onclick = closeDrawer;
+  $('dClose').onclick = closeDrawer;
+  $('dHome').onclick = function () { closeDrawer(); show('pgHome'); };
+  $('dLocal').onclick = function () { closeDrawer(); show('pgLocal'); };
+  $('dSearch').oninput = function () { renderList(this.value.trim()); };
+  $('dList').onclick = function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.di') : null;
+    if (!b) return;
+    var e = b.dataset.p ? findEntryByPage(b.dataset.p) : findEntryByView(b.dataset.v);
+    openEntry(e);
+  };
+
+  $('quick').onclick = function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.qk') : null;
+    if (!b) return;
+    openEntry(findEntryByPage(b.dataset.q));
+  };
+
+  $('capBtn').onclick = toggleCapture;
+  $('capToggle').onclick = toggleCapture;
+  $('hStat').onclick = function () { show('pgCap'); };
+
+  var backs = document.querySelectorAll('[data-close]');
+  for (var i = 0; i < backs.length; i++) backs[i].onclick = function () { show('pgHome'); };
+
+  $('capClear').onclick = function () {
+    if (window.confirm && !confirm('清空本机已抓的数据？站点上的数据不受影响。')) return;
+    B('clearLocal');
+    say('已清空本机数据');
+    setTimeout(paintHome, 400);
+  };
+  $('capRefresh').onclick = function () { renderCap(); say('已刷新'); };
+  $('diagRefresh').onclick = function () { renderDiag(); say('已刷新'); };
+  $('lReload').onclick = function () { renderLocal($('lSearch').value.trim()); say('已刷新'); };
+  $('lSearch').oninput = function () { renderLocal(this.value.trim()); };
+
+  $('diagCopy').onclick = function () {
+    var txt = $('diagLog').textContent || '';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+      else {
+        var ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      say('日志已复制');
+    } catch (e) { say('复制失败，可长按选择'); }
+  };
+
+  $('mLogin').onclick = function () {
+    if (window.confirm && !confirm('登录会在本站页面上完成，现在打开登录页？')) return;
+    openSiteAuth();
+  };
+  $('mLogout').onclick = function () { B('logoutSite'); say('已退出站点登录'); setTimeout(renderMe, 500); };
+  $('mLocal').onclick = function () { show('pgLocal'); };
+  $('mLand').onclick = function () { show('pgLand'); };
+  $('mDiag').onclick = function () { show('pgDiag'); };
+  bindLand();
+  var cu = document.getElementById('mCheckUpd');
+  if (cu) cu.onclick = function () { shellCheckUpdate(false); };
+  // 启动后静默检查一次（会话内只弹一次）
+  if (!SHELL_UPD_DONE) {
+    SHELL_UPD_DONE = true;
+    setTimeout(function () { try { shellCheckUpdate(true); } catch (e) {} }, 1800);
+  }
+
+  // 左滑呼出抽屉 / 抽屉上左滑关闭
+  var tx0 = 0, ty0 = 0, tracking = false;
+  document.addEventListener('touchstart', function (e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; tracking = true;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!tracking) return;
+    tracking = false;
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) return;
+    var dx = t.clientX - tx0, dy = t.clientY - ty0;
+    if (Math.abs(dx) < 46 || Math.abs(dy) > 60) return;
+    var on = $('drawer').classList.contains('on');
+    if (!on && dx > 46 && tx0 < 40) openDrawer();
+    else if (on && dx < -46) closeDrawer();
+  }, { passive: true });
+}
+
+/* ================================ 应用内更新（2026-11-25） ================================ */
+var SHELL_UPD_DONE = false;
+function shellWebVer() {
+  var r = jparse(B('webVersion'), null) || {};
+  return r.version || 'builtin';
+}
+function shellFetchManifest() {
+  try {
+    var raw = B('api', 'GET', '/api/android/update/manifest', 'client=shell', '', 15);
+    var r = jparse(raw, null);
+    if (!r || r.ok === false) return null;
+    return r;
+  } catch (e) { return null; }
+}
+/* 整包更新：需要重装客户端时下载 APK 并拉起系统安装器，带进度条 */
+function shellApkUpdate(app, btn, onDone) {
+  var prog = document.getElementById('shellUpdProg');
+  var bar = document.getElementById('shellUpdBar');
+  var tx = document.getElementById('shellUpdTx');
+  var size = Number((app && app.size) || 0);
+  if (prog) prog.style.display = 'block';
+  if (tx) tx.style.display = 'block';
+  function setTx(t) { if (tx) tx.textContent = t; }
+  function setPct(p) { if (bar) bar.style.width = Math.max(0, Math.min(100, p)) + '%'; }
+  setPct(0);
+  setTx('正在准备下载…');
+  if (btn) { btn.textContent = '下载中…'; btn.disabled = true; }
+  window.__apkProgress = function (pct, got, total, stage) {
+    var s = String(stage || '');
+    if (pct < 0) {
+      setTx('下载失败：' + (s.replace(/^error:/, '') || '未知错误'));
+      if (btn) { btn.textContent = '重试'; btn.disabled = false; }
+      return;
+    }
+    if (s === 'download') {
+      setPct(pct);
+      setTx('已下载 ' + (got / 1048576).toFixed(1) + ' / ' + ((total || size) / 1048576).toFixed(1) + ' MB · ' + pct + '%');
+    } else if (s === 'install') {
+      setPct(100);
+      setTx('校验通过，正在打开系统安装界面…');
+    } else if (s === 'launched') {
+      setPct(100);
+      setTx('安装界面已打开，请按系统提示完成安装；装完重新打开应用即可。');
+      if (btn) { btn.textContent = '已在安装'; btn.disabled = true; }
+      if (onDone) onDone();
+    }
+  };
+  var r = null;
+  try { r = jparse(B('installApkUpdate', JSON.stringify(app || {})), null); } catch (e) { r = { ok: false, error: e.message || String(e) }; }
+  r = r || { ok: false, error: '原生接口不可用' };
+  if (!r.ok) {
+    var msg = r.needPermission ? '请先允许「安装未知应用」，授权后回来再点一次' : (r.error || '下载失败');
+    setTx(msg);
+    if (btn) { btn.textContent = '重试'; btn.disabled = false; }
+    say(msg);
+    return;
+  }
+  setTx(r.already ? '正在下载中，请稍候…' : ('开始下载 v' + ((app && app.versionName) || '') + '…'));
+}
+
+function shellShowNotice(m, force, needApp, onDone) {
+  var notice = m.notice || {};
+  var items = notice.items || [];
+  var body = notice.body || m.note || '界面与功能同步';
+  var app = m.app || {};
+  var box = document.createElement('div');
+  box.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:22px');
+  var html = '<div style="background:#fff;border-radius:16px;max-width:340px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:13px;line-height:1.7;color:#1d2b25">';
+  html += '<h3 style="margin:0 0 8px;font-size:16px">' + (needApp ? '需要安装新版本' : (force ? '必须更新' : esc(notice.title || '发现新版本'))) + '</h3>';
+  if (notice.subtitle && !needApp) html += '<div style="font-size:11px;opacity:.7;margin-bottom:8px">' + esc(notice.subtitle) + ' · ' + esc(notice.updatedAt || '') + '</div>';
+  if (needApp) {
+    html += '<div style="font-size:12px">本次更新包含需重新安装的组件（v' + esc(String(app.versionName || '')) +
+      '）。点击下方按钮下载安装包，下载完成后会直接打开系统安装界面，按提示完成即可；安装包约 ' +
+      (Number(app.size || 0) / 1048576).toFixed(1) + ' MB。</div>';
+  } else {
+    html += '<div style="font-size:12px">' + esc(body) + '</div>';
+  }
+  if (items.length) {
+    html += '<div style="font-size:11px;opacity:.85;margin-top:8px">' + items.map(function (x) { return '· ' + esc(x); }).join('<br>') + '</div>';
+  }
+  html += '<div id="shellUpdProg" style="display:none;height:8px;border-radius:6px;background:#e6efe9;overflow:hidden;margin-top:12px">' +
+    '<i id="shellUpdBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#2f8e69,#4ec48a);transition:width .25s"></i></div>' +
+    '<div id="shellUpdTx" style="display:none;font-size:11px;color:#5b7469;margin-top:7px;line-height:1.6"></div>';
+  html += '<div style="margin-top:10px;font-size:11px;opacity:.6">' +
+    (needApp ? ('当前已安装 v' + esc(String(m.localVersionName || ''))) : ('资源版本 ' + esc(String(m.version || '').slice(0, 16)) + ' · 应用内完成，无需重装')) + '</div>';
+  html += '<div style="display:flex;gap:10px;margin-top:16px">';
+  if (!force) html += '<button id="shellUpdLater" style="flex:1;padding:9px;border-radius:9px;border:1px solid #cfded5;background:#fff;color:#2f6b53">' + (needApp ? '以后再说' : '稍后') + '</button>';
+  html += '<button id="shellUpdGo" style="flex:1;padding:9px;border-radius:9px;border:0;background:#2f9e73;color:#fff">' + (needApp ? '下载并安装' : '立即更新') + '</button></div></div>';
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  var later = document.getElementById('shellUpdLater');
+  if (later) later.onclick = function () { box.remove(); };
+  document.getElementById('shellUpdGo').onclick = function () {
+    var go = this;
+    if (needApp) { shellApkUpdate(app, go, onDone); return; }
+    go.textContent = '更新中…'; go.disabled = true;
+    setTimeout(function () {
+      var r = jparse(B('applyWebUpdate', JSON.stringify(m)), null) || {};
+      if (r.ok) {
+        box.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px;text-align:center;font-size:13px">已更新 ' + (r.count || 0) + ' 个文件，即将重新载入…</div>';
+        setTimeout(function () { try { B('reloadApp'); } catch (e) { location.reload(); } }, 1200);
+        if (onDone) onDone();
+      } else {
+        go.textContent = '重试'; go.disabled = false; say('更新失败：' + (r.error || '未知错误'));
+      }
+    }, 60);
+  };
+}
+function shellCheckUpdate(silent) {
+  var m = shellFetchManifest();
+  if (!m || !m.files) { if (!silent) say('暂时无法连接更新服务器'); return null; }
+  var cur = shellWebVer();
+  var pkg = jparse(B('appPackageInfo'), null) || {};
+  var app = m.app || null;
+  var needApp = !!(app && app.sig && pkg.ok && Number(app.versionCode || 0) > Number(pkg.versionCode || 0));
+  var has = String(m.version) !== String(cur);
+  var force = !!(m.forceUpdate || String(m.updateMode || '') === 'force' || (needApp && app.force));
+  var st = document.getElementById('mUpdState');
+  if (!has && !needApp) {
+    if (st) st.textContent = '已是最新版本';
+    if (!silent) say('已是最新版本 · ' + String(m.version).slice(0, 16));
+    return { hasUpdate: false };
+  }
+  m.localVersionName = pkg.versionName || '';
+  if (st) st.textContent = needApp ? ('需要安装 v' + String(app.versionName || '')) : ('发现新版本 ' + String(m.version).slice(0, 16));
+  shellShowNotice(m, force, needApp);
+  return { hasUpdate: true, latest: m.version, needApp: needApp };
+}
+
+/* ================================ 启动 ================================ */
+function boot() {
+  renderQuick();
+  bind();
+  paintHome();
+  try { $('nBody').textContent = '功能页地址：' + SITE.replace(/^https?:\/\//, ''); } catch (e) {}
+  setInterval(function () {
+    paintHome();
+    if (curPage === 'pgCap') renderCap();
+  }, 2500);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+</body>
+</html>

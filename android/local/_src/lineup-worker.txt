@@ -1,0 +1,136 @@
+// 阵容推演 worker：只负责跑引擎，不写库、不碰 HTTP
+const { parentPort, workerData } = require('worker_threads');
+const { loadEngine } = require('./engine-env');
+
+const { DATA, STZB } = loadEngine();
+const FACILITIES = DATA.facilities.map(f => f.id);
+const SEED_STEP = 2654435761;
+
+function battleConfig(attacker, defender, seed) {
+  return {
+    attacker: {
+      name: attacker.name || '我方候选',
+      morale: 100,
+      facilities: FACILITIES.slice(),
+      heroes: attacker.units
+    },
+    defender: {
+      name: defender.name || '敌方阵容',
+      morale: 100,
+      facilities: FACILITIES.slice(),
+      heroes: defender.units
+    },
+    seed: seed >>> 0,
+    maxRounds: 8,
+    terrain: 'field'
+  };
+}
+
+function runSeries(attacker, defender, runs, seedBase, onTick) {
+  let wins = 0, draws = 0, losses = 0, roundsSum = 0, remainSum = 0;
+  for (let i = 0; i < runs; i++) {
+    const seed = (seedBase + i * SEED_STEP) >>> 0;
+    const res = new STZB.Battle(battleConfig(attacker, defender, seed)).run();
+    if (res.winner === 'A') wins++;
+    else if (res.winner === 'B') losses++;
+    else draws++;
+    roundsSum += res.rounds || 0;
+    remainSum += (res.teams.A.troops || 0) + (res.teams.B.troops || 0);
+    if (onTick && ((i + 1) % 20 === 0 || i + 1 === runs)) onTick(i + 1);
+  }
+  return { wins, draws, losses, roundsSum, remainSum, runs };
+}
+
+function echoTeam(team) {
+  return {
+    key: team.key,
+    name: team.name,
+    alliance: team.alliance || '',
+    players: team.players || [],
+    heroes: team.heroes || [],
+    units: team.units || [],
+    observed: team.observed || { battles: 0, win: 0, draw: 0, lose: 0 }
+  };
+}
+
+function main() {
+  const type = workerData && workerData.type;
+  const runs = Math.max(1, Math.min(1000, Number(workerData.runs) || 200));
+  const seedBase = Number(workerData.seed) >>> 0;
+  const started = Date.now();
+
+  if (type === 'recommend') {
+    const enemy = workerData.enemy || {};
+    const candidates = workerData.candidates || [];
+    const total = candidates.length * runs;
+    let done = 0;
+    const results = [];
+    for (const cand of candidates) {
+      const stat = runSeries(cand, enemy, runs, seedBase, n => {
+        done = results.length * runs + n;
+        parentPort.postMessage({ type: 'progress', done, total });
+      });
+      results.push(Object.assign(echoTeam(cand), stat));
+    }
+    parentPort.postMessage({
+      type: 'done',
+      result: {
+        type: 'recommend',
+        runs,
+        elapsedMs: Date.now() - started,
+        enemy: echoTeam(enemy),
+        results
+      }
+    });
+    return;
+  }
+
+  if (type === 'matrix') {
+    const enemies = workerData.enemies || [];
+    const candidates = workerData.candidates || [];
+    const total = enemies.length * candidates.length * runs;
+    let done = 0;
+    const cells = [];
+    let pairIndex = 0;
+    for (const enemy of enemies) {
+      for (const cand of candidates) {
+        const base = pairIndex * runs;
+        const stat = runSeries(cand, enemy, runs, seedBase, n => {
+          parentPort.postMessage({ type: 'progress', done: base + n, total });
+        });
+        pairIndex++;
+        cells.push({
+          enemyKey: enemy.key,
+          ourKey: cand.key,
+          wins: stat.wins,
+          draws: stat.draws,
+          losses: stat.losses,
+          runs: stat.runs,
+          winRate: stat.runs ? stat.wins / stat.runs : 0,
+          drawRate: stat.runs ? stat.draws / stat.runs : 0,
+          loseRate: stat.runs ? stat.losses / stat.runs : 0
+        });
+      }
+    }
+    parentPort.postMessage({
+      type: 'done',
+      result: {
+        type: 'matrix',
+        runs,
+        elapsedMs: Date.now() - started,
+        enemies: enemies.map(echoTeam),
+        candidates: candidates.map(echoTeam),
+        cells
+      }
+    });
+    return;
+  }
+
+  parentPort.postMessage({ type: 'done', result: { type: 'noop' } });
+}
+
+try {
+  main();
+} catch (err) {
+  parentPort.postMessage({ type: 'error', message: (err && err.message) || String(err) });
+}

@@ -7,7 +7,7 @@ import os, sys, shutil, json, hashlib
 
 BUILD = r'C:/android-build/src1121b/app/src/main/assets'
 ROOTS = [
-    r'//Sd-20260120qufb/率土之滨战斗模拟器 - 副本 - 副本',
+    r'<WORKSPACE>',
     r'//localhost/server',
 ]
 WL = os.path.join(ROOTS[0], 'deploy', 'update_files.json')

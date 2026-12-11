@@ -2,7 +2,7 @@
   "ui_theme": "light",
   "ws_url": "wss://example.invalid",
   "api_token": "",
-  "site_user": "gy060211",
+  "site_user": "local-user",
   "local_store": {
     "enabled": true,
     "dir": "",
